@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29 — Khoảng two-level cho H1 trên tập 1.539 mẫu
+
+- Thêm `code/analyze_h1_two_level.py` và `results/analysis/h1_two_level_1539.txt`. CI 90% two-level của tổng hiệu ứng rank 1→32: [−0,0139; +0,0070] (1.599 mẫu), [−0,0147; +0,0070] (1.539 mẫu).
+- Sửa khoảng [−0,013; +0,006] ở README, docs và bản thảo thành [−0,014; +0,007] (1.599) và [−0,015; +0,007] (1.539). Số cũ không tái lập được (script gốc không có trong repo). Kết luận không đổi: tương đương chưa được xác lập khi tính nhiễu do mẫu test.
+- Thêm `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`; `docs/analysis_plan_v2.3.1_amendment_Nov2026.md` giữ nguyên để khớp bản trên OSF.
+- `docs/calibration-and-fixes.md` là nhật ký rà soát cũ, giữ nguyên.
+
+
 ## 2026-10-26 — Cycle 5 (Chuẩn bị phần mở rộng EXT-1 theo đề xuất của giảng viên)
 
 ### Thêm (chưa chạy thực nghiệm GPU nào; chỉ chuẩn bị, kiểm thử và công bố giao thức)

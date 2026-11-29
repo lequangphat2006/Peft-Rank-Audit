@@ -118,7 +118,7 @@ hiện của LR confound (H3), không phải property của rank.
 ### Abstract — cần đưa vào
 
 - Rank effect F1: **−0.0034** (seed-only 90% CI [−0.008, +0.002]);
-  two-level **CI [−0.013, +0.006]** → equivalence **not established**
+  two-level **CI [−0.014, +0.007]** → equivalence **not established**
   once test noise added.
 - NLL rises: **+0.0049** over rank 1→32 (95% CI [+0.0010, +0.0087],
   p^Holm = 0.014).

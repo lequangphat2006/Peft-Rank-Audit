@@ -209,13 +209,13 @@ Kết quả R1 cho thấy H3 có ý nghĩa (p_holm = 0.007) với tương tác r
 - The data split is fixed, so test-set noise remains a boundary.
 
 ## Cập nhật 2026-11-29 (sau rà soát bản thảo MJCS)
-Các mục dưới đây ghi nhận những chỗ bài báo và OSF đã được sửa sau khi thấy toàn bộ kết quả. Chi tiết và số liệu: `docs/analysis_plan_v2.3.1_amendment_Nov2026.md`.
+Các mục dưới đây ghi nhận những chỗ bài báo và OSF đã được sửa sau khi thấy toàn bộ kết quả. Chi tiết và số liệu: `docs/analysis_plan_v2.3.1_amendment_Nov2026.md` và `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`.
 
-- **Near-duplicate:** `code/analyze_v7_drop_dup.py` (char_wb 3-5 gram, cosine ≥ 0.95 với tập train) cho 60/1.599 mẫu test (3.75%), còn 1.539; đây là tập dùng cho phân tích độ nhạy. Kế hoạch v2.0 mục 9 và `near_dup_vsfc.json` ghi 3.81% (61 mẫu) từ một lần quét khác; chênh một mẫu chưa giải thích được. Trên tập 1.539, trung bình Macro-F1 theo rank (1, 4, 8, 16, 32) là 0.8356, 0.8430, 0.8313, 0.8379, 0.8325 (tổng hiệu ứng theo độ dốc ≈ −0.0037). Khoảng two-level trên tập này chưa được in ra, cần xác nhận.
+- **Near-duplicate:** `code/analyze_v7_drop_dup.py` (char_wb 3-5 gram, cosine ≥ 0.95 với tập train) cho 60/1.599 mẫu test (3.75%), còn 1.539; đây là tập dùng cho phân tích độ nhạy. Kế hoạch v2.0 mục 9 và `near_dup_vsfc.json` ghi 3.81% (61 mẫu) từ một lần quét khác; chênh một mẫu chưa giải thích được. Trên tập 1.539, trung bình Macro-F1 theo rank (1, 4, 8, 16, 32) là 0.8356, 0.8430, 0.8313, 0.8379, 0.8325 (tổng hiệu ứng theo độ dốc ≈ −0.0037). Khoảng CI 90% two-level trên tập này (`code/analyze_h1_two_level.py`, 2.000 lần lặp, seed 12345): [−0.0147, +0.0070]; trên 1.599 mẫu: [−0.0139, +0.0070]. Chi tiết ở `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`.
 - **Bootstrap two-level cho H1 là post hoc.** Kế hoạch chỉ đăng ký bootstrap two-level cho E1 (v2.1).
 - **Nhánh LR tốt nhì của XLM-R (điều kiện bền 1 của kế hoạch v2.0 mục 4):** tổng hiệu ứng F1 +0.0417 (CI 90% [+0.0043, +0.0791]), NLL −0.0165 (CI 90% [−0.0535, +0.0205]). H1 không giữ nguyên kết luận ở nhánh này. Nguyên nhân chính: rank 1 ở LR 2e-3 chỉ đạt 0.801 so với 0.838 ở LR đã chọn; rank 4–32 nằm trong 0.840–0.847, không có xu hướng đơn điệu. Kết luận về rank vì vậy có điều kiện theo bản đồ LR.
 - **Nhánh LR cố định và nhánh LR tốt nhì** được nêu trong kế hoạch như kiểm tra độ bền, không phải kiểm định đã đăng ký.
 - **EXT-1 chưa có trên OSF đến 2026-11-29.** `analysis_plan_v2.1_extension.md` (soạn 2026-10-26 trong repo) và các dòng ngày 2026-10-17 và 2026-10-26 của mục 9 v2.0 chỉ được tải lên OSF ngày 2026-11-29. Vì vậy E1–E3 không phải preregistered theo nghĩa chặt; ngày soạn chỉ kiểm chứng được qua lịch sử commit. Tác giả đã thấy kết quả B1/V4 của PhoBERT trước EXT-1, nên E1 là kiểm tra lặp lại và mở rộng.
 - **Quy tắc mở rộng lưới LR một bước** ghi ngày 2026-10-17, sau khi thấy seed 400 và trước seed 401–402; bản v2.0 trên OSF (2026-10-16) không có dòng này.
 - **Sửa lỗi bản thảo:** Bảng 3 (tổng Neutral F1 6 epoch = −0.0098; tổng Macro-F1 3 epoch = −0.0202); Bảng 6B (F1 XLM-R = 0.8389); "1–2 mẫu neutral" thành "khoảng 3".
-- **Việc còn mở:** xác nhận khoảng two-level trên tập 1.539 mẫu; đối chiếu số lượt "α check" ở Bảng 9 (ghi 4 lượt, thiết kế 6 lượt).
+- **Việc còn mở:** đối chiếu số lượt "α check" ở Bảng 9 (ghi 4 lượt, thiết kế 6 lượt).

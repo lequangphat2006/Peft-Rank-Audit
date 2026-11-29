@@ -35,7 +35,7 @@ Thiết lập chính (R1): XLM-R-base, UIT-VSFC, 16 seed (200–215), 5 rank {1,
 | **H2** (NLL) | NLL tăng theo rank: tổng +0,005 (khoảng 2%) ở 6 epoch, p_holm = 0,014. Nhỏ hơn ngưỡng thực tế δ_NLL = 0,01. | Có ý nghĩa thống kê, nhỏ về thực tế |
 | **H3** (rank × epoch) | Nhánh chính (LR theo rank): tương tác +0,017, p thô = 0,0023, p_holm = 0,0070. Nhánh LR cố định 2e-4: tương tác −0,033 (4 rank, 4 seed). Hai nhánh **ngược dấu**. | Không bền vững theo quy tắc đã đăng ký |
 
-**Lưu ý về mẫu test (V7).** Khoảng tin cậy của H1 ở trên chỉ phản ánh phương sai do seed. Khi bootstrap ghép cặp trên các mẫu test (1.599 mẫu, logits của 16 seed, 6 epoch), tổng hiệu ứng rank 1→32 vẫn là −0,003 nhưng CI 90% rộng hơn: [−0,013; +0,006], cận dưới vượt nhẹ ngưỡng −0,01. Kết quả gần như không đổi trên test đã loại near-duplicate (1.539 mẫu): −0,004, CI 90% [−0,013; +0,006]. Vì vậy, kết luận "tương đương trong δ = 0,01" đúng với biến thiên do huấn luyện, nhưng **chưa được xác lập khi tính thêm nhiễu do kích thước tập test**. F1 từng rank có CI 95% khoảng ±0,03, và F1 lớp neutral khoảng ±0,09 (≈ 67 mẫu test).
+**Lưu ý về mẫu test (V7).** Khoảng tin cậy của H1 ở trên chỉ phản ánh phương sai do seed. Khi bootstrap ghép cặp trên các mẫu test (1.599 mẫu, logits của 16 seed, 6 epoch), tổng hiệu ứng rank 1→32 vẫn là −0,003 nhưng CI 90% rộng hơn: [−0,014; +0,007], cận dưới vượt nhẹ ngưỡng −0,01. Kết quả gần như không đổi trên test đã loại near-duplicate (1.539 mẫu): −0,004, CI 90% [−0,015; +0,007] (script: `code/analyze_h1_two_level.py`; chi tiết: `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`). Vì vậy, kết luận "tương đương trong δ = 0,01" đúng với biến thiên do huấn luyện, nhưng **chưa được xác lập khi tính thêm nhiễu do kích thước tập test**. F1 từng rank có CI 95% khoảng ±0,03, và F1 lớp neutral khoảng ±0,09 (≈ 67 mẫu test).
 
 **Diễn giải H3.** Ở LR cố định, F1 tăng theo rank ở 3 epoch (tổng +0,049), trong khi ở nhánh LR theo rank, hai rank bị gán LR thấp nhất (8 và 32) kém ở 3 epoch. Vì LR được tune ở 6 epoch rồi dùng lại cho 3 epoch, một phần tương tác rank × epoch ở nhánh chính gắn với cách chọn LR chứ không chỉ với rank. Nhánh LR cố định mới có 4 seed và 4 rank, nên đây là bằng chứng mạnh nhưng chưa phải kết luận cuối cùng.
 
@@ -106,6 +106,7 @@ peft-rank-audit/
 │   ├── ext_*.py                 Phần mở rộng EXT-1 (xem docs/ext_runbook.md)
 │   ├── analyze_v7_true.py       Bootstrap trên mẫu test (từng rank)
 │   ├── analyze_v7_drop_dup.py   Kiểm tra trên test đã loại near-duplicate
+│   ├── analyze_h1_two_level.py  Bootstrap two-level cho H1 (tập 1.599 và 1.539 mẫu)
 │   └── ...                      Các script phân tích khác
 ├── docs/
 │   ├── analysis_plan_v2.0.md    Kế hoạch đăng ký trước (mục 9: sai lệch)
