@@ -23,7 +23,7 @@ def main():
     piv = typ.pivot_table(
         index=['module', 'seed'], columns='rank', values='macro_f1'
     ).reset_index()
-    piv['pair_delta'] = piv[32] - piv[1]   # rank32 - rank1, cùng seed
+    piv['pair_delta'] = piv[32] - piv[1]   # rank32 - rank1, same seed
 
     print('=' * 70)
     print('Paired within-seed delta = F1(rank32) - F1(rank1)')
@@ -38,8 +38,8 @@ def main():
     icc_out = {}
     for mod in piv.module.unique():
         sub = piv[piv.module == mod]['pair_delta'].values
-        # Single mean vs 0 — không có "between" vì 1 module 1 delta
-        # Nhưng có thể test: is mean(pair_delta) != 0?
+        # Single mean vs 0 — no "between" comparison since 1 module has 1 delta
+        # But we can test: is mean(pair_delta) != 0?
         t, p = stats.ttest_1samp(sub, 0) if len(sub) > 1 else (np.nan, np.nan)
         icc_out[mod] = {
             'mean': float(np.mean(sub)),

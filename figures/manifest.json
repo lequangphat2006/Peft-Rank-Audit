@@ -30,7 +30,7 @@
   "interaction_terms.json"
  ],
  "fig06_calibration": [
-  "results/global/logits/*.npz (eval và cal)",
+  "results/global/logits/*.npz (eval and cal)",
   "global_merged.csv"
  ],
  "fig07_alpha_sensitivity": [

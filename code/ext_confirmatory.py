@@ -1,4 +1,4 @@
-"""ext_confirmatory.py - họ xác nhận của EXT-1 (đã fix hoàn chỉnh)"""
+"""ext_confirmatory.py - confirmatory family of EXT-1 (fully fixed)"""
 import argparse
 import json
 import os
@@ -61,22 +61,22 @@ def _load_preds(df, logits_dir, ranks):
                 filepath = os.path.join(logits_dir, alt_id + ".npz")
             
             if not os.path.exists(filepath):
-                raise FileNotFoundError(f"Không tìm thấy logits: {filepath}")
+                raise FileNotFoundError(f"Logits not found: {filepath}")
                 
             z = np.load(filepath)
             gl = z["eval_gold"].astype(int)
             if gold is None: 
                 gold = gl
             elif not np.array_equal(gold, gl): 
-                raise ValueError("nhãn gold khác nhau giữa các lượt")
+                raise ValueError("gold labels differ between runs")
             arr.append(z["eval_logits"].argmax(1).astype(np.int8))
         
-        # --- ĐOẠN CODE ĐÃ ĐƯỢC THÊM VÀO ĐỂ GÁN SEEDS ---
+        # --- CODE ADDED TO ASSIGN SEEDS ---
         s = g["seed"].astype(int).tolist()
         if seeds is None:
             seeds = s
         elif s != seeds:
-            raise ValueError(f"tập seed không đồng nhất giữa các rank: rank {r}")
+            raise ValueError(f"seed sets are not consistent across ranks: rank {r}")
         # ------------------------------------------------
             
         preds[r] = np.stack(arr)
@@ -86,7 +86,7 @@ def two_level_bootstrap(dp, dx, lp, lx, ranks, n_boot=2000, seed=12345):
     Pp, gp, sp = _load_preds(dp, lp, ranks)
     Px, gx, sx = _load_preds(dx, lx, ranks)
     if not np.array_equal(gp, gx): 
-        raise ValueError("gold của hai mô hình khác nhau - không thể ghép cặp")
+        raise ValueError("gold of the two models differs - cannot pair")
     N, K = len(gp), 3
     x = np.log2(np.asarray(ranks, float))
     w = (x - x.mean()) / ((x - x.mean()) ** 2).sum()
@@ -131,7 +131,7 @@ def two_level_bootstrap(dp, dx, lp, lx, ranks, n_boot=2000, seed=12345):
     return dict(n_boot=n_boot, n_test=int(N), n_seeds_P=Sp, n_seeds_X=Sx, point=point,
                 two_level=summ(both), test_only=summ(test_only), seed_only=summ(seed_only))
 
-# ------------------------------------------------------------------ chính
+# ------------------------------------------------------------------ main
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv_p", required=True)
@@ -165,7 +165,7 @@ def main():
     # ---- E1
     r1 = e1_from(dp, dx, a.ranks)
     if r1 is None: 
-        raise SystemExit("Chưa đủ seed hoàn chỉnh.")
+        raise SystemExit("Not enough complete seeds.")
     e1, sp, sx = r1
     e1["perm_p"] = perm_p(sp["total"], sx["total"])
     e1["mixed_model"] = mixed_check(dp, dx, a.ranks)
@@ -181,10 +181,10 @@ def main():
                E2=dict(est=m, se=se, df=df, ci90=ci90, p=p_e2, p_holm=adj[1], equivalent=bool(adj[1] < 0.05)),
                E3=dict(est=mn, se=sen, df=dfn, p=p_e3, p_holm=adj[2], increases=bool(adj[2] < 0.05)))
 
-    print(f"\n=== HỌ XÁC NHẬN EXT-1 (Holm m=3) | PhoBERT {len(sp)} seed, XLM-R {len(sx)} seed ===")
-    print(f"E1 tương tác: Delta = {e1['diff']:+.4f} CI95 [{e1['ci95'][0]:+.4f},{e1['ci95'][1]:+.4f}] "
-          f"p_holm={adj[0]:.4g} | hoán vị p={e1['perm_p']:.4g}")
-    print(f"E2 PhoBERT TOST: tổng {m:+.4f} CI90 [{ci90[0]:+.4f},{ci90[1]:+.4f}] p_holm={adj[1]:.4g}")
+    print(f"\n=== EXT-1 CONFIRMATORY FAMILY (Holm m=3) | PhoBERT {len(sp)} seeds, XLM-R {len(sx)} seeds ===")
+    print(f"E1 interaction: Delta = {e1['diff']:+.4f} CI95 [{e1['ci95'][0]:+.4f},{e1['ci95'][1]:+.4f}] "
+          f"p_holm={adj[0]:.4g} | permutation p={e1['perm_p']:.4g}")
+    print(f"E2 PhoBERT TOST: total {m:+.4f} CI90 [{ci90[0]:+.4f},{ci90[1]:+.4f}] p_holm={adj[1]:.4g}")
     print(f"E3 PhoBERT NLL: {mn:+.4f} p_holm={adj[2]:.4g}")
 
     # ---- bootstrap
@@ -198,10 +198,10 @@ def main():
             t = boot["two_level"]
             print(f"\nBootstrap: Delta {boot['point']['delta']:+.4f} CI95 [{t['ci95_delta'][0]:+.4f},{t['ci95_delta'][1]:+.4f}]")
         except Exception as e:
-            print(f"\nBỎ QUA bootstrap: {type(e).__name__}: {e}")
+            print(f"\nSKIPPING bootstrap: {type(e).__name__}: {e}")
             out["bootstrap_error"] = f"{type(e).__name__}: {e}"
 
-    # ---- nhánh độ bền
+    # ---- robustness branches
     rob = {}
     
     # 1. Fixed LR
@@ -223,14 +223,14 @@ def main():
                 r_sec = e1_from(dp_second, dx_second, a.ranks)
                 if r_sec: rob["second_best_lr"] = {k: r_sec[0][k] for k in ("diff", "ci95", "p", "seeds_p", "seeds_x")}
         except Exception as e: 
-            print(f"Lỗi second_best: {e}")
+            print(f"second_best error: {e}")
             
     out["robustness_E1"] = rob
-    print("\nĐộ bền của E1:")
+    print("\nRobustness of E1:")
     for k, v in rob.items():
         print(f"  {k}: Delta {v['diff']:+.4f} CI95 [{v['ci95'][0]:+.4f},{v['ci95'][1]:+.4f}] p={v['p']:.4g}")
 
-    # ---- quy tắc kết luận
+    # ---- decision rule
     sign = np.sign(e1["diff"])
     cond = dict(p_holm_E1_lt_0_05=bool(adj[0] < 0.05),
                 bootstrap_ci_excludes_zero=(boot["two_level"]["excludes_zero"] if boot else None),
@@ -240,19 +240,19 @@ def main():
     known = [v for v in cond.values() if v is not None]
     pending = [k for k, v in cond.items() if v is None]
     if known and not all(known): 
-        verdict = "CHƯA ĐỦ BẰNG CHỨNG cho 'phụ thuộc mô hình'"
+        verdict = "INSUFFICIENT EVIDENCE for 'model dependence'"
     elif pending: 
-        verdict = "CHƯA THỂ KẾT LUẬN: còn thiếu " + ", ".join(pending)
+        verdict = "CANNOT CONCLUDE YET: still missing " + ", ".join(pending)
     else: 
-        verdict = "ĐƯỢC PHÉP viết 'ảnh hưởng của rank phụ thuộc mô hình'"
+        verdict = "ALLOWED to write 'the effect of rank depends on the model'"
     
     out["decision_rule"] = dict(conditions=cond, verdict=verdict)
-    print(f"\nQuy tắc kết luận: {verdict}\n  điều kiện: {cond}")
+    print(f"\nDecision rule: {verdict}\n  conditions: {cond}")
 
     if a.out:
         os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
         json.dump(out, open(a.out, "w", encoding="utf-8"), indent=1, default=float)
-        print(f"Đã lưu {a.out}")
+        print(f"Saved {a.out}")
 
 if __name__ == "__main__":
     main()

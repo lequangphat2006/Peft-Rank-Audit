@@ -1,12 +1,12 @@
-\# Calibration audit + kế hoạch hoàn thiện phản biện
+\# Calibration audit + plan for finishing the reviewer responses
 
 
 
-Tài liệu nội bộ. Tổng hợp kết quả chạy lại `code/ext\_plot\_reliability\_all.py`
+Internal document. Summary of the results of re-running `code/ext\_plot\_reliability\_all.py`
 
-(16 seed × 5 rank × 2 model, T fit trên calibration split) và kế hoạch xử lý
+(16 seeds × 5 ranks × 2 models, T fit on the calibration split) and the plan for handling the
 
-8 điểm phản biện còn lại. Ngày cập nhật: 2026-11-16.
+remaining 8 reviewer points. Last updated: 2026-11-16.
 
 
 
@@ -14,19 +14,19 @@ Tài liệu nội bộ. Tổng hợp kết quả chạy lại `code/ext\_plot\_r
 
 
 
-\## PHẦN A — KẾT QUẢ CALIBRATION (ĐÃ XONG)
+\## PART A — CALIBRATION RESULTS (DONE)
 
 
 
-\### A.1. Kiểm chứng tính nhất quán
+\### A.1. Consistency check
 
 
 
-NLL raw từ script khớp tuyệt đối với Table 3 của bài:
+Raw NLL from the script matches Table 3 of the paper exactly:
 
 
 
-| Rank | NLL raw (script) | NLL raw (Table 3) | Khớp |
+| Rank | NLL raw (script) | NLL raw (Table 3) | Match |
 
 |---|---|---|---|
 
@@ -42,63 +42,63 @@ NLL raw từ script khớp tuyệt đối với Table 3 của bài:
 
 
 
-`n=16` ở mọi ô. T nằm trong 1.50–1.70. Số liệu dùng được.
+`n=16` in every cell. T lies within 1.50–1.70. The numbers are usable.
 
 
 
-\### A.2. Bốn phát hiện mới
+\### A.2. Four new findings
 
 
 
-\*\*Phát hiện 1 — NLL trend sau rescaling khác nhau giữa hai encoder.\*\*
+\*\*Finding 1 — the NLL trend after rescaling differs between the two encoders.\*\*
 
 
 
-| | NLL raw r1→r32 | NLL TS r1→r32 | Diễn giải |
-
-|---|---|---|---|
-
-| XLM-R  | +0.0038 | \*\*+0.0080\*\* | Trend tăng gấp đôi → không phải overconfidence đồng đều |
-
-| PhoBERT | +0.0163 | \*\*+0.0037\*\* | Trend giảm 4 lần → phần lớn là overconfidence rescale được |
-
-
-
-Củng cố trực tiếp lập luận mục 5.3: "NLL increase is not just a simple
-
-overconfidence that rescaling can remove" — nhưng chỉ đúng với XLM-R,
-
-không đúng với PhoBERT. Đây là bằng chứng mới cho luận điểm
-
-"model dependence" ở Đóng góp 3.
-
-
-
-\*\*Phát hiện 2 — ECE không theo kịp NLL.\*\*
-
-
-
-| | ECE raw r1→r32 | NLL raw r1→r32 | Nhất quán? |
+| | NLL raw r1→r32 | NLL TS r1→r32 | Interpretation |
 
 |---|---|---|---|
 
-| XLM-R  | 0.0360 → 0.0355 (\*\*−0.0005\*\*) | +0.0038 | ❌ Ngược chiều |
+| XLM-R  | +0.0038 | \*\*+0.0080\*\* | The trend doubles → not uniform overconfidence |
 
-| PhoBERT | 0.0372 → 0.0423 (\*\*+0.0051\*\*) | +0.0163 | ✅ Cùng chiều |
-
-
-
-→ Không thể thay NLL bằng ECE trong audit. Một audit chỉ dùng ECE sẽ
-
-kết luận ngược với XLM-R.
+| PhoBERT | +0.0163 | \*\*+0.0037\*\* | The trend shrinks 4× → mostly overconfidence that rescaling can fix |
 
 
 
-\*\*Phát hiện 3 — ECE non-monotone, chênh lệch nằm trong \~2 SD seed.\*\*
+Directly reinforces the argument of section 5.3: "NLL increase is not just a simple
+
+overconfidence that rescaling can remove" — but only true for XLM-R,
+
+not for PhoBERT. This is new evidence for the "model dependence"
+
+claim in Contribution 3.
 
 
 
-| | ECE raw range | SD trong rank | Chênh cực đại / SD |
+\*\*Finding 2 — ECE does not keep up with NLL.\*\*
+
+
+
+| | ECE raw r1→r32 | NLL raw r1→r32 | Consistent? |
+
+|---|---|---|---|
+
+| XLM-R  | 0.0360 → 0.0355 (\*\*−0.0005\*\*) | +0.0038 | ❌ Opposite direction |
+
+| PhoBERT | 0.0372 → 0.0423 (\*\*+0.0051\*\*) | +0.0163 | ✅ Same direction |
+
+
+
+→ NLL cannot be replaced by ECE in an audit. An audit using only ECE would
+
+reach the opposite conclusion for XLM-R.
+
+
+
+\*\*Finding 3 — ECE is non-monotone, with differences within \~2 seed SD.\*\*
+
+
+
+| | ECE raw range | SD within rank | Max difference / SD |
 
 |---|---|---|---|
 
@@ -108,7 +108,7 @@ kết luận ngược với XLM-R.
 
 
 
-→ Không được viết "ECE thay đổi theo rank" mà không test. Viết:
+→ Do not write "ECE changes with rank" without a test. Write:
 
 "ECE shows no monotone rank trend; the range across ranks is within
 
@@ -116,21 +116,21 @@ about two seed standard deviations for both encoders."
 
 
 
-\*\*Cảnh báo:\*\* XLM-R r=8 có ECE raw thấp nhất (0.0336) và NLL raw thấp
+\*\*Warning:\*\* XLM-R r=8 has the lowest raw ECE (0.0336) and the lowest raw NLL
 
-nhất (0.2087). KHÔNG được viết "rank 8 calibrates best" — đây là rank
+(0.2087). Do NOT write "rank 8 calibrates best" — this is the rank
 
-có LR thấp nhất trong grid mở rộng (1e-4), trùng với phản biện #3 về
+with the lowest LR in the extended grid (1e-4), coinciding with reviewer point #3 about
 
-nhiễu chọn LR. Chỉ nói "non-monotone".
-
-
-
-\*\*Phát hiện 4 — PhoBERT khó hiệu chỉnh hơn XLM-R.\*\*
+LR selection noise. Say only "non-monotone".
 
 
 
-| | ECE raw → TS | Mức giảm |
+\*\*Finding 4 — PhoBERT is harder to calibrate than XLM-R.\*\*
+
+
+
+| | ECE raw → TS | Reduction |
 
 |---|---|---|
 
@@ -140,29 +140,29 @@ nhiễu chọn LR. Chỉ nói "non-monotone".
 
 
 
-→ Có thể do khác biệt tokenizer/segmenter ảnh hưởng phân bố confidence.
+→ This may be because differences in tokenizer/segmenter affect the confidence distribution.
 
-Một câu thảo luận ngắn ở mục 5.3 là đủ.
-
-
-
-\### A.3. Ba chỗ trong bài PHẢI sửa
+One short sentence of discussion in section 5.3 is enough.
 
 
 
-| Vị trí | Câu hiện tại | Sửa thành |
+\### A.3. Three places in the paper that MUST be fixed
+
+
+
+| Location | Current sentence | Change to |
 
 |---|---|---|
 
-| Mục 5.3, câu 2 | "T between 1.50 and 1.62" | "T = 1.50–1.62 for XLM-R and 1.53–1.70 for PhoBERT" |
+| Section 5.3, sentence 2 | "T between 1.50 and 1.62" | "T = 1.50–1.62 for XLM-R and 1.53–1.70 for PhoBERT" |
 
-| Mục 5.3, câu 3 | "ECE to 0.0125–0.0154" | "ECE to 0.0125–0.0154 (XLM-R) and 0.0173–0.0212 (PhoBERT)" |
+| Section 5.3, sentence 3 | "ECE to 0.0125–0.0154" | "ECE to 0.0125–0.0154 (XLM-R) and 0.0173–0.0212 (PhoBERT)" |
 
-| Mục 5.3, câu cuối | "(+0.0071, 95% CI \[+0.0038, +0.0103])" | Kiểm tra lại cách tính; nếu là endpoint diff → "+0.0080" |
+| Section 5.3, last sentence | "(+0.0071, 95% CI \[+0.0038, +0.0103])" | Re-check how it is computed; if it is an endpoint difference → "+0.0080" |
 
 
 
-\### A.4. Table 4 — dán trực tiếp
+\### A.4. Table 4 — paste directly
 
 
 
@@ -208,7 +208,7 @@ but shrinks for PhoBERT (raw +0.0163, scaled +0.0037).
 
 
 
-\### A.5. Caption cho hai hình
+\### A.5. Captions for the two figures
 
 
 
@@ -242,7 +242,7 @@ but shrinks for PhoBERT (raw +0.0163, scaled +0.0037).
 
 
 
-\### A.6. Đoạn văn mục 5.3 — viết lại (dùng số liệu thật)
+\### A.6. Section 5.3 paragraph — rewritten (using the real numbers)
 
 
 
@@ -294,57 +294,57 @@ but shrinks for PhoBERT (raw +0.0163, scaled +0.0037).
 
 
 
-\## PHẦN B — TÁM ĐIỂM PHẢN BIỆN CÒN LẠI
+\## PART B — EIGHT REMAINING REVIEWER POINTS
 
 
 
-\### B.1. Session effect (#1 — NGHIÊM TRỌNG NHẤT)
+\### B.1. Session effect (#1 — MOST SERIOUS)
 
 
 
-\*\*Vấn đề reviewer nêu:\*\*
+\*\*Issue raised by the reviewer:\*\*
 
-\- XLM-R giống hệt 6 chữ số giữa R1 và T2 → pipeline tất định.
+\- XLM-R is identical to 6 digits between R1 and T2 → deterministic pipeline.
 
-\- PhoBERT lệch \~0.02 F1 (0.04–0.05 calibration) với cùng code/seed/LR.
+\- PhoBERT deviates by \~0.02 F1 (0.04–0.05 calibration) with the same code/seed/LR.
 
-\- Input tách từ không được lưu → không kiểm chứng được.
+\- The word-segmented input was not saved → cannot be verified.
 
-\- E3 đổi từ p=0.97 sang p=0.0007 giữa hai lần chạy.
+\- E3 changed from p=0.97 to p=0.0007 between the two runs.
 
-\- Cần làm rõ T2 XLM-R chạy lại hay tái sử dụng.
-
-
-
-\*\*Việc phải làm:\*\*
+\- Need to clarify whether T2 XLM-R was re-run or reused.
 
 
 
-1\. Chạy `code/ext\_session\_effect\_diagnostic.py` (xem Phần C) để kiểm tra
+\*\*To do:\*\*
 
-&#x20;  bit-identical giữa R1/T2 (XLM-R) và B1X/T2 (PhoBERT). Kết quả mong đợi:
 
-&#x20;  - XLM-R: max |Δlogit| = 0 → xác nhận tất định.
 
-&#x20;  - PhoBERT: max |Δlogit| > 0, đo được % mẫu khác.
+1\. Run `code/ext\_session\_effect\_diagnostic.py` (see Part C) to check
 
-&#x20;  - Gold labels: phải giống hệt (cùng split).
+&#x20;  bit-identical between R1/T2 (XLM-R) and B1X/T2 (PhoBERT). Expected results:
 
-2\. Kiểm tra log git/run: T2 XLM-R có thực sự chạy lại không. Nếu tái sử
+&#x20;  - XLM-R: max |Δlogit| = 0 → confirms determinism.
 
-&#x20;  dụng → sửa mục 3.6(e) thành "re-ran PhoBERT; XLM-R reused R1 logits
+&#x20;  - PhoBERT: max |Δlogit| > 0, measure the % of samples that differ.
+
+&#x20;  - Gold labels: must be identical (same split).
+
+2\. Check the git/run logs: did T2 XLM-R really re-run? If it was reused
+
+&#x20;  → change section 3.6(e) to "re-ran PhoBERT; XLM-R reused R1 logits
 
 &#x20;  after verifying bit-identical output".
 
-3\. Thêm Limitations paragraph (xem text dưới).
+3\. Add a Limitations paragraph (see the text below).
 
-4\. Hạ cấp kết luận E3: nếu p đổi từ 0.97 → 0.0007, không thể coi E3 là
+4\. Downgrade the E3 conclusion: if p changed from 0.97 → 0.0007, E3 can no longer be treated as
 
-&#x20;  confirmatory nữa. Đổi framing thành "exploratory, sensitive to session".
+&#x20;  confirmatory. Change the framing to "exploratory, sensitive to session".
 
 
 
-\*\*Text cho Limitations (mục 6.x):\*\*
+\*\*Text for Limitations (section 6.x):\*\*
 
 
 
@@ -382,35 +382,35 @@ but shrinks for PhoBERT (raw +0.0163, scaled +0.0037).
 
 
 
-\*\*Vấn đề reviewer nêu:\*\*
+\*\*Issue raised by the reviewer:\*\*
 
-\- LR chọn trên 1.598 câu calib (\~67 neutral), 3 seed, lưới thô, tie 0.005.
+\- LR chosen on 1,598 calibration sentences (\~67 neutral), 3 seeds, coarse grid, tie 0.005.
 
-\- XLM-R LR map không đơn điệu (1e-3, 5e-4, 1e-4, 2e-4, 5e-5).
+\- The XLM-R LR map is non-monotone (1e-3, 5e-4, 1e-4, 2e-4, 5e-5).
 
-\- Rank 8 bị chọn LR thấp rồi thành điểm thấp nhất ở cả 3 và 6 epoch.
+\- Rank 8 was assigned a low LR and then became the lowest point at both 3 and 6 epochs.
 
-\- Rank 32 chọn 5e-5 ở biên lưới mở rộng.
-
-
-
-\*\*Việc phải làm:\*\*
+\- Rank 32 chose 5e-5, at the edge of the extended grid.
 
 
 
-1\. Nếu có file kết quả tuning per-run → chạy
-
-&#x20;  `code/ext\_lr\_tuning\_stability.py` (xem Phần C) để báo gap best vs
-
-&#x20;  second-best LR cho từng rank.
-
-2\. Nếu không có → thêm Limitations paragraph và ít nhất báo LR map kèm
-
-&#x20;  SD calibration F1 trong Table 2 (hiện chỉ báo mean).
+\*\*To do:\*\*
 
 
 
-\*\*Text cho Limitations (mục 6.x):\*\*
+1\. If per-run tuning result files exist → run
+
+&#x20;  `code/ext\_lr\_tuning\_stability.py` (see Part C) to report the gap between the best and
+
+&#x20;  second-best LR for each rank.
+
+2\. If not → add a Limitations paragraph and at least report the LR map together with
+
+&#x20;  the SD of calibration F1 in Table 2 (it currently only reports the mean).
+
+
+
+\*\*Text for Limitations (section 6.x):\*\*
 
 
 
@@ -436,15 +436,15 @@ but shrinks for PhoBERT (raw +0.0163, scaled +0.0037).
 
 
 
-\### B.3. Abstract và Conclusion (#2 + #4)
+\### B.3. Abstract and Conclusion (#2 + #4)
 
 
 
-\*\*#2 — Điều kiện α/r = 2:\*\*
+\*\*#2 — The α/r = 2 condition:\*\*
 
 
 
-Sửa Abstract, Contribution 1, và Conclusion. Cụ thể Abstract đổi câu:
+Edit the Abstract, Contribution 1, and Conclusion. Specifically, change the Abstract sentence:
 
 
 
@@ -454,11 +454,11 @@ Sửa Abstract, Contribution 1, và Conclusion. Cụ thể Abstract đổi câu:
 
 
 
-\*\*#4 — Equivalence gần như theo định nghĩa:\*\*
+\*\*#4 — Equivalence is almost true by definition:\*\*
 
 
 
-Sửa Abstract để đưa two-level interval lên làm kết quả chính:
+Edit the Abstract to put the two-level interval forward as the main result:
 
 
 
@@ -474,7 +474,7 @@ Sửa Abstract để đưa two-level interval lên làm kết quả chính:
 
 
 
-Thêm câu biện minh δ trong mục 3.4:
+Add a sentence justifying δ in section 3.4:
 
 
 
@@ -484,9 +484,9 @@ Thêm câu biện minh δ trong mục 3.4:
 
 
 
-Thêm TOST trực tiếp cho rank 32 − rank 1 trong mục 5.2 (song song với
+Add a direct TOST for rank 32 − rank 1 in section 5.2 (alongside the
 
-slope estimand), và báo kiểm tra độ lệch tuyến tính của estimand.
+slope estimand), and report a nonlinearity check of the estimand.
 
 
 
@@ -512,23 +512,23 @@ slope estimand), và báo kiểm tra độ lệch tuyến tính của estimand.
 
 
 
-\### B.5. H3 không nhất quán (#6)
+\### B.5. H3 is inconsistent (#6)
 
 
 
-\*\*Vấn đề:\*\* Tóm tắt và Đóng góp 2 coi H3 là confirmatory, nhưng mục 5.3
+\*\*Issue:\*\* The summary and Contribution 2 treat H3 as confirmatory, but section 5.3
 
-gọi ngân sách 3 epoch là exploratory và LR cho 3 epoch không được tune.
-
-
-
-\*\*Việc phải làm:\*\* Chọn một trong hai:
+calls the 3-epoch budget exploratory and the LR for 3 epochs was not tuned.
 
 
 
-\- \*\*(A) Đổi framing (nhanh):\*\* Trong Abstract và Contribution 2, gọi H3
+\*\*To do:\*\* Choose one of two:
 
-&#x20; là "a preregistered hypothesis whose confirmatory status was
+
+
+\- \*\*(A) Change the framing (quick):\*\* In the Abstract and Contribution 2, call H3
+
+&#x20; as "a preregistered hypothesis whose confirmatory status was
 
 &#x20; undermined by a design flaw (LR inherited from 6-epoch tuning). The
 
@@ -536,15 +536,15 @@ gọi ngân sách 3 epoch là exploratory và LR cho 3 epoch không được tun
 
 &#x20; robust."
 
-\- \*\*(B) Tune lại LR cho 3 epoch (tốn compute):\*\* Chạy lưới LR cho 3
+\- \*\*(B) Re-tune the LR for 3 epochs (expensive):\*\* Run the LR grid for 3
 
-&#x20; epoch, 3 tuning seed, chọn LR riêng, rồi báo H3 như confirmatory thực
+&#x20; epochs, 3 tuning seeds, choose a separate LR, then report H3 as truly
 
-&#x20; sự.
+&#x20; confirmatory.
 
 
 
-Khuyến nghị (A) vì (B) tốn \~30 run GPU mà lợi ích khoa học thấp.
+Recommend (A) because (B) costs \~30 GPU runs for low scientific benefit.
 
 
 
@@ -552,21 +552,21 @@ Khuyến nghị (A) vì (B) tốn \~30 run GPU mà lợi ích khoa học thấp.
 
 
 
-\*\*Vấn đề:\*\* k=4, T3 chỉ 4 seed, B1X và T2 dùng chung XLM-R, một iteration
+\*\*Issue:\*\* k=4, T3 only has 4 seeds, B1X and T2 share XLM-R, and one iteration
 
-có thể là artefact của session effect.
-
-
-
-\*\*Sửa text:\*\*
+may be an artifact of the session effect.
 
 
 
-> Đổi "the interaction is zero" → "there is \*\*no evidence\*\* for a
+\*\*Edit the text:\*\*
+
+
+
+> Change "the interaction is zero" → "there is \*\*no evidence\*\* for a
 
 > model × rank interaction".
 
-> Thêm câu: "With k = 4 iterations and T3 contributing only 4 seeds,
+> Add a sentence: "With k = 4 iterations and T3 contributing only 4 seeds,
 
 > τ is imprecisely estimated; one iteration (T2) may be affected by the
 
@@ -578,35 +578,35 @@ có thể là artefact của session effect.
 
 
 
-\### B.7. AdaLoRA không tune (#8)
+\### B.7. AdaLoRA not tuned (#8)
 
 
 
-\*\*Việc phải làm:\*\* Chọn một trong hai:
+\*\*To do:\*\* Choose one of two:
 
 
 
-\- Chuyển xuống \*\*Appendix B\*\* ("untuned reference, not used to support
+\- Move it down to \*\*Appendix B\*\* ("untuned reference, not used to support
 
 &#x20; any claim about rank").
 
-\- Hoặc tune LR cho AdaLoRA như các phương pháp khác, rồi báo.
+\- Or tune the LR for AdaLoRA like the other methods, then report it.
 
 
 
-Khuyến nghị chuyển xuống Appendix — nhanh và trung thực.
+Recommend moving it to the Appendix — fast and honest.
 
 
 
-\### B.8. Khuyến nghị rank 4–8 (#9)
+\### B.8. Recommending rank 4–8 (#9)
 
 
 
-\*\*Sửa mục 6.3:\*\*
+\*\*Edit section 6.3:\*\*
 
 
 
-> Đổi "we recommend rank 4–8" → "small ranks (1–8) are sufficient in
+> Change "we recommend rank 4–8" → "small ranks (1–8) are sufficient in
 
 > this setting; the data do not support a narrower recommendation.
 
@@ -618,25 +618,25 @@ Khuyến nghị chuyển xuống Appendix — nhanh và trung thực.
 
 
 
-\### B.9. Tài liệu tham khảo 2026 (\[7], \[8], \[12])
+\### B.9. 2026 references (\[7], \[8], \[12])
 
 
 
-\*\*Việc phải làm trước khi nộp:\*\*
+\*\*To do before submission:\*\*
 
-\- Mở arXiv, nhập mã arXiv ID của \[7], \[8], \[12], xác nhận tên tác giả
+\- Open arXiv, enter the arXiv IDs of \[7], \[8], \[12], and confirm the author names
 
-&#x20; và năm.
+&#x20; and year.
 
-\- Kiểm tra DOI của OSF preregistration (10.17605/OSF.IO/A2MN5) còn
+\- Check that the OSF preregistration DOI (10.17605/OSF.IO/A2MN5) is still
 
-&#x20; truy cập được.
+&#x20; accessible.
 
-\- Kiểm tra phiên bản `peft 0.21.2`, `transformers 5.16.1`, `torch 2.13`
+\- Check the versions `peft 0.21.2`, `transformers 5.16.1`, `torch 2.13`
 
-&#x20; — các phiên bản này có vẻ không tồn tại (transformers 5.x chưa ra
+&#x20; — these versions seem not to exist (transformers 5.x not yet released
 
-&#x20; vào 2026?). Nếu sai, sửa lại theo `pip freeze` thực tế.
+&#x20; in 2026?). If wrong, fix them according to the real `pip freeze`.
 
 
 
@@ -644,7 +644,7 @@ Khuyến nghị chuyển xuống Appendix — nhanh và trung thực.
 
 
 
-\## PHẦN C — SCRIPTS
+\## PART C — SCRIPTS
 
 
 
@@ -654,13 +654,13 @@ Khuyến nghị chuyển xuống Appendix — nhanh và trung thực.
 
 ```python
 
-"""So sanh logits giua hai phien (R1 vs T2 cho XLM-R; B1X vs T2 cho PhoBERT).
+"""Compare logits between two sessions (R1 vs T2 for XLM-R; B1X vs T2 for PhoBERT).
 
 
 
-Muc dich: xac nhan XLM-R tai lap tuyet doi, do luong khac biet PhoBERT,
+Purpose: confirm XLM-R reproduces exactly, measure the PhoBERT difference,
 
-va kiem tra gold label co trung khong.
+and check whether the gold labels match.
 
 """
 
@@ -738,7 +738,7 @@ def main():
 
 &#x20;   print("="\*70)
 
-&#x20;   print("XLM-R: R1 vs T2 (phai bit-identical neu pipeline tat dinh)")
+&#x20;   print("XLM-R: R1 vs T2 (must be bit-identical if the pipeline is deterministic)")
 
 &#x20;   print("="\*70)
 
@@ -764,7 +764,7 @@ def main():
 
 &#x20;   for s in SEEDS\_PHO:
 
-&#x20;       # B1X co the co nhieu ten khac nhau; glob rong
+&#x20;       # B1X may have many different names; use a broad glob
 
 &#x20;       cands = (glob.glob(f"results/ext/phobert/logits/B1X\*s{s}\*r1\*.npz") or
 

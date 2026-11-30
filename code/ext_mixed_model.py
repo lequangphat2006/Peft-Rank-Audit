@@ -3,7 +3,7 @@ import numpy as np
 import statsmodels.formula.api as smf
 import os
 
-# Load dữ liệu 4 lần lặp
+# Load data for the 4 replicates
 files = {
     "B1X": ("results/ext/phobert/B1X_total.csv", "results/ext/xlmr/XLM_total_v2.csv"),
     "T2": ("results/ext/t2/T2_PHO.csv", "results/ext/t2/T2_XLM.csv"),

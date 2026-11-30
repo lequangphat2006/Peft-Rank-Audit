@@ -1,4 +1,4 @@
-"""analyze_v7_true.py - Bootstrap CI trên mẫu test và loại bỏ near-duplicate."""
+"""analyze_v7_true.py - Bootstrap CI over test samples and near-duplicate removal."""
 import os, glob, json
 import numpy as np
 import pandas as pd
@@ -7,17 +7,17 @@ from sklearn.metrics import f1_score
 LOGITS_DIR = "results/global/logits"
 RANKS = [1, 4, 8, 16, 32]
 
-# 1. Lấy nhãn thực từ file npz đầu tiên
+# 1. Get the true labels from the first npz file
 npz_files = glob.glob(f"{LOGITS_DIR}/*.npz")
 if not npz_files:
-    print("Không tìm thấy file npz.")
+    print("No npz files found.")
     exit()
 
 data = np.load(npz_files[0])
 y_true = data["eval_gold"]
 n_samples = len(y_true)
 
-# 2. Load toàn bộ logits vào RAM (chỉ lấy epoch 6)
+# 2. Load all logits into RAM (epoch 6 only)
 logits_data = {}
 for r in RANKS:
     logits_data[r] = []
@@ -26,7 +26,7 @@ for r in RANKS:
         d = np.load(f)
         logits_data[r].append(d["eval_logits"])
 
-# 3. Hàm tính F1
+# 3. F1 function
 def calc_f1(logits, y_true, indices=None):
     if indices is not None:
         logits = logits[indices]
@@ -36,8 +36,8 @@ def calc_f1(logits, y_true, indices=None):
     preds = np.argmax(logits, axis=1)
     return f1_score(y_true_sub, preds, average="macro"), f1_score(y_true_sub, preds, average=None, labels=[0,1,2])[1]
 
-# 4. Bootstrap trên mẫu test (Resample indices của 1599 mẫu)
-print("=== KẾT QUẢ BOOTSTRAP 95% CI (RESAMPLE TEST SAMPLES) ===")
+# 4. Bootstrap over test samples (resample indices of the 1599 samples)
+print("=== BOOTSTRAP 95% CI RESULTS (RESAMPLE TEST SAMPLES) ===")
 np.random.seed(42)
 n_boot = 1000
 indices = np.arange(n_samples)
@@ -45,7 +45,7 @@ indices = np.arange(n_samples)
 for r in RANKS:
     if not logits_data[r]: continue
     
-    # Tính điểm trung bình gốc
+    # Compute the original mean scores
     base_macros = []
     base_neus = []
     for logit in logits_data[r]:
@@ -74,22 +74,22 @@ for r in RANKS:
     
     print(f"Rank {r:2d}: Macro-F1 = {mean_macro:.4f} [95% CI: {ci_macro[0]:.4f}, {ci_macro[1]:.4f}] | F1-Neu = {mean_neu:.4f} [95% CI: {ci_neu[0]:.4f}, {ci_neu[1]:.4f}]")
 
-# 5. Loại bỏ near-duplicate
-print("\n=== KIỂM TRA LOẠI BỎ NEAR-DUPLICATE ===")
+# 5. Remove near-duplicates
+print("\n=== NEAR-DUPLICATE REMOVAL CHECK ===")
 nd_path = "results/analysis/near_dup_vsfc.json"
 if os.path.exists(nd_path):
     with open(nd_path, "r") as f:
         nd_data = json.load(f)
-    print("Đã tìm thấy file near_dup_vsfc.json.")
-    # In ra cấu trúc để kiểm tra
+    print("Found the file near_dup_vsfc.json.")
+    # Print the structure for inspection
     if isinstance(nd_data, dict):
         print("Keys:", list(nd_data.keys()))
         if "test_indices" in nd_data:
             nd_indices = set(nd_data["test_indices"])
             clean_indices = [i for i in range(n_samples) if i not in nd_indices]
-            print(f"Đã loại bỏ {len(nd_indices)} mẫu trùng. Còn lại {len(clean_indices)} mẫu test.")
+            print(f"Removed {len(nd_indices)} duplicate samples. {len(clean_indices)} test samples remain.")
             
-            # Tính lại F1 trên tập sạch
+            # Recompute F1 on the clean set
             for r in RANKS:
                 if not logits_data[r]: continue
                 clean_macros = []
@@ -100,6 +100,6 @@ if os.path.exists(nd_path):
                     clean_neus.append(n)
                 print(f"Rank {r:2d} (Clean): Macro-F1 = {np.mean(clean_macros):.4f} | F1-Neu = {np.mean(clean_neus):.4f}")
     else:
-        print("Cấu trúc JSON không phải dict. Kiểm tra lại file.")
+        print("JSON structure is not a dict. Please check the file.")
 else:
-    print("Không tìm thấy file near_dup_vsfc.json. Bỏ qua.")
+    print("File near_dup_vsfc.json not found. Skipping.")

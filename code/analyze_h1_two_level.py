@@ -1,15 +1,15 @@
-"""analyze_h1_two_level.py - Khoang bootstrap two-level cho H1 (XLM-R, R1, 6 epoch).
+"""analyze_h1_two_level.py - Two-level bootstrap interval for H1 (XLM-R, R1, 6 epochs).
 
-Chay tu thu muc goc cua repo (can results/global/logits/*.npz va data/vsfc_sent/{train,test}.csv):
+Run from the repo root (requires results/global/logits/*.npz and data/vsfc_sent/{train,test}.csv):
 
     python code/analyze_h1_two_level.py
     python code/analyze_h1_two_level.py --n_boot 2000 --seed 12345
 
-Hai tap test: day du (1.599 cau) va da loai near-duplicate (cosine >= 0.95, ky vong 60 cau, con 1.539).
-Moi tap in 3 khoang 90% (theo Mục H1 trong bai) cho tong hieu ung rank 1->32 tren Macro-F1:
-  two-level (lay lai cau test va seed), test-only, seed-only.
-Cung chi so cau test duoc ap dung cho moi rank trong mot lan lap (ghep cap); cung chi so seed cho moi rank.
-Tong hieu ung = he so doc theo log2(rank) * (log2 32 - log2 1), giong ext_confirmatory.py.
+Two test sets: the full one (1,599 sentences) and the near-duplicate-removed one (cosine >= 0.95, expected 60 sentences, leaving 1,539).
+Each set prints three 90% intervals (per Section H1 of the paper) for the total rank 1->32 effect on Macro-F1:
+  two-level (resampling test sentences and seeds), test-only, seed-only.
+The same test-sentence indices are applied to every rank within an iteration (paired); the same seed indices are used for every rank.
+Total effect = slope along log2(rank) * (log2 32 - log2 1), same as ext_confirmatory.py.
 """
 import argparse
 import glob
@@ -31,12 +31,12 @@ def load_preds(logits_dir):
             items.append((s, f))
         items.sort()
         if not items:
-            raise FileNotFoundError(f"khong co logits cho rank {r} trong {logits_dir}")
+            raise FileNotFoundError(f"no logits for rank {r} in {logits_dir}")
         s_list = [s for s, _ in items]
         if seeds is None:
             seeds = s_list
         elif s_list != seeds:
-            raise ValueError(f"tap seed khong dong nhat o rank {r}: {s_list} vs {seeds}")
+            raise ValueError(f"seed set is not consistent at rank {r}: {s_list} vs {seeds}")
         arr = []
         for _, f in items:
             z = np.load(f)
@@ -44,14 +44,14 @@ def load_preds(logits_dir):
             if gold is None:
                 gold = g
             elif not np.array_equal(gold, g):
-                raise ValueError("nhan gold khac nhau giua cac luot")
+                raise ValueError("gold labels differ between runs")
             arr.append(z["eval_logits"].argmax(1).astype(np.int8))
         preds[r] = np.stack(arr)  # (S, N)
     return preds, gold, seeds
 
 
 def macro_f1_batch(P, y, idx):
-    """P: (S, N) du doan; tra ve Macro-F1 moi seed tren cac cau idx -> (S,)."""
+    """P: (S, N) predictions; returns the Macro-F1 of each seed on the sentences idx -> (S,)."""
     yy, pp = y[idx], P[:, idx]
     f = []
     for c in range(3):
@@ -113,15 +113,15 @@ def run(P, y, pool, n_boot, seed):
 
 def show(title, o, margin=0.01):
     print(f"\n=== {title} (n_test = {o['n']}) ===")
-    print("Macro-F1 trung binh theo rank " + str(RANKS) + ": " +
+    print("Mean Macro-F1 by rank " + str(RANKS) + ": " +
           ", ".join(f"{m:.4f}" for m in o["rank_means"]))
-    print(f"Tong hieu ung rank 1->32: {o['point']:+.4f}")
+    print(f"Total rank 1->32 effect: {o['point']:+.4f}")
     for k in ("two_level", "test_only", "seed_only"):
         a, b = o[k]["ci90"]
         c, d = o[k]["ci95"]
         inside = (a > -margin) and (b < margin)
         print(f"  {k:10s} CI90 [{a:+.4f}, {b:+.4f}]  CI95 [{c:+.4f}, {d:+.4f}]  "
-              f"{'trong' if inside else 'KHONG nam tron trong'} +-{margin}")
+              f"{'within' if inside else 'NOT fully within'} +-{margin}")
 
 
 def main():
@@ -134,17 +134,17 @@ def main():
     a = ap.parse_args()
 
     P, y, seeds = load_preds(a.logits_dir)
-    print(f"Da nap logits: {len(seeds)} seed ({seeds[0]}..{seeds[-1]}), {len(y)} cau test, rank {RANKS}")
+    print(f"Loaded logits: {len(seeds)} seeds ({seeds[0]}..{seeds[-1]}), {len(y)} test sentences, ranks {RANKS}")
 
     full = np.arange(len(y))
-    show("Tap day du", run(P, y, full, a.n_boot, a.seed))
+    show("Full set", run(P, y, full, a.n_boot, a.seed))
 
     dup = near_dup_indices(a.data_dir)
-    print(f"\nNear-duplicate (cosine >= 0.95): {len(dup)} cau (ky vong {a.expect_dup})")
+    print(f"\nNear-duplicates (cosine >= 0.95): {len(dup)} sentences (expected {a.expect_dup})")
     if len(dup) != a.expect_dup:
-        print("  CANH BAO: so cau khac ky vong, kiem tra lai truoc khi dua so vao bai.")
+        print("  WARNING: sentence count differs from expectation; check before putting the numbers in the paper.")
     clean = np.setdiff1d(full, dup)
-    show("Tap da loai near-duplicate", run(P, y, clean, a.n_boot, a.seed))
+    show("Near-duplicates removed", run(P, y, clean, a.n_boot, a.seed))
 
 
 if __name__ == "__main__":

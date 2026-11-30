@@ -1,65 +1,65 @@
-# EXT-1 — Runbook (hướng dẫn vận hành từng bước)
+# EXT-1 — Runbook (step-by-step operating guide)
 
-Ghi chú: thời gian ước lượng dùng ~260 giây/lượt 6 epoch (đo thực tế R1: 257–263 s; B1 PhoBERT ~245 s) trên T4. Là cận trên vì nhiều lượt được dùng lại nhờ resume.
+Note: the time estimates use ~260 seconds per 6-epoch run (measured in R1: 257–263 s; B1 PhoBERT ~245 s) on a T4. They are upper bounds because many runs are reused thanks to resume.
 
-## 0. Chuẩn bị (một lần)
-1. Lấy lại mã và dữ liệu: `peft-rank-audit` (zip này), thư mục dữ liệu `vsfc_sent` (XLM-R) và bản PhoBERT đã tách từ (cột `text` = `text_seg`; dùng đúng thư mục đã dùng cho B1 cũ).
-2. Cài đúng phiên bản: `peft==0.21.2`, `transformers==5.16.1` (như R1). Không trộn fp16/fp32 trong một so sánh.
-3. Đặt biến: `DATA_P`, `DATA_X`, `NGPU` (xem đầu `scripts/run_ext_phobert.sh`).
-4. Chạy `python -m pytest code/test_ext_analysis.py -q` (14 kiểm thử, không cần GPU).
-5. Chạy `bash scripts/run_ext_phobert.sh preflight_pre`.
-6. **Cập nhật đăng ký OSF** bằng `docs/ext_osf_amendment.md`, gắn tag git `analysis-plan-v2.1` **trước khi chạy lượt đầu tiên**.
+## 0. Preparation (one time)
+1. Get the code and data again: `peft-rank-audit` (this zip), the `vsfc_sent` data folder (XLM-R), and the word-segmented PhoBERT version (column `text` = `text_seg`; use exactly the folder used for the old B1).
+2. Install the exact versions: `peft==0.21.2`, `transformers==5.16.1` (as in R1). Do not mix fp16/fp32 within one comparison.
+3. Set the variables: `DATA_P`, `DATA_X`, `NGPU` (see the top of `scripts/run_ext_phobert.sh`).
+4. Run `python -m pytest code/test_ext_analysis.py -q` (14 tests, no GPU needed).
+5. Run `bash scripts/run_ext_phobert.sh preflight_pre`.
+6. **Update the OSF registration** with `docs/ext_osf_amendment.md`, and set the git tag `analysis-plan-v2.1` **before running the first run**.
 
-## 1. Mức P1 (bắt buộc) — tune LR rồi chạy chính
-| Bước | Lệnh | Số lượt | Giờ GPU (cận trên) |
+## 1. Level P1 (mandatory) — tune the LR, then the main run
+| Step | Command | Runs | GPU hours (upper bound) |
 |---|---|---|---|
-| 1 | `bash scripts/run_ext_phobert.sh tune_base` | 60 | 4,3 |
-| 2 | `bash scripts/run_ext_phobert.sh lr_rule_base` → in rank cần mở rộng | — | — |
-| 3 | `EXT_LOW_RANKS="…" EXT_HIGH_RANKS="…" bash scripts/run_ext_phobert.sh tune_ext` | ≤ 15 (thường 6–9) | ≤ 1,1 |
-| 4 | `bash scripts/run_ext_phobert.sh lr_rule_final` → `phobert_lr_map_v2.json` đủ 5 rank | — | — |
-| 5 | `bash scripts/run_ext_phobert.sh preflight_main` (phải báo 0 lỗi, dry_run đúng 80 lượt) | — | — |
-| 6 | `bash scripts/run_ext_phobert.sh final` | 80 | 5,8 |
-| 7 | `bash scripts/run_ext_phobert.sh merge_final` (phải báo `complete=True`) | — | — |
-Tổng P1 ≤ 155 lượt ≈ 11,2 giờ GPU (≈ 5,6 giờ thực với 2 GPU).
+| 1 | `bash scripts/run_ext_phobert.sh tune_base` | 60 | 4.3 |
+| 2 | `bash scripts/run_ext_phobert.sh lr_rule_base` → prints the ranks that need extension | — | — |
+| 3 | `EXT_LOW_RANKS="…" EXT_HIGH_RANKS="…" bash scripts/run_ext_phobert.sh tune_ext` | ≤ 15 (usually 6–9) | ≤ 1.1 |
+| 4 | `bash scripts/run_ext_phobert.sh lr_rule_final` → `phobert_lr_map_v2.json` with all 5 ranks | — | — |
+| 5 | `bash scripts/run_ext_phobert.sh preflight_main` (must report 0 errors, dry_run exactly 80 runs) | — | — |
+| 6 | `bash scripts/run_ext_phobert.sh final` | 80 | 5.8 |
+| 7 | `bash scripts/run_ext_phobert.sh merge_final` (must report `complete=True`) | — | — |
+Total P1 ≤ 155 runs ≈ 11.2 GPU hours (≈ 5.6 wall-clock hours with 2 GPUs).
 
-## 2. Mức P2 (rất nên) — độ bền
-| Nhóm | Lệnh | Số lượt tối đa | Giờ GPU |
+## 2. Level P2 (strongly recommended) — robustness
+| Group | Command | Max runs | GPU hours |
 |---|---|---|---|
-| LR cố định 2e-4 | `… robust_fixed` | PhoBERT 40 + XLM-R 16 | 4,0 |
-| LR tốt nhì | `… robust_second` | PhoBERT 40 + XLM-R 40 | 5,8 |
-| Độ nhạy α | `… alpha` | 24 + 24 | 3,5 |
-Tổng P2 ≤ 184 lượt ≈ 13,3 giờ GPU. **P1 + P2 ≈ 24,5 giờ GPU** (≈ 12 giờ thực với 2 GPU).
+| Fixed LR 2e-4 | `… robust_fixed` | PhoBERT 40 + XLM-R 16 | 4.0 |
+| Second-best LR | `… robust_second` | PhoBERT 40 + XLM-R 40 | 5.8 |
+| α sensitivity | `… alpha` | 24 + 24 | 3.5 |
+Total P2 ≤ 184 runs ≈ 13.3 GPU hours. **P1 + P2 ≈ 24.5 GPU hours** (≈ 12 wall-clock hours with 2 GPUs).
 
-## 3. Mức P3 (tùy chọn)
-`… three_epoch`: PhoBERT 3 epoch, 80 lượt, ≈ 2,9 giờ (3 epoch ≈ 132 s/lượt). Chỉ làm nếu cô muốn so H3 cho PhoBERT.
+## 3. Level P3 (optional)
+`… three_epoch`: PhoBERT 3 epochs, 80 runs, ≈ 2.9 hours (3 epochs ≈ 132 s/run). Only do this if the instructor wants H3 compared for PhoBERT.
 
-## 4. Phân tích
-`bash scripts/run_ext_phobert.sh analyze` gọi lần lượt: `ext_analyze_phobert.py` (mô tả + độ bền), `ext_confirmatory.py` (E1–E3, Holm, bootstrap hai tầng, quy tắc kết luận), `ext_calibration.py`, `ext_deltaw.py`, `ext_alpha.py`, `ext_make_figures.py`. Kết quả vào `results/ext/phobert/` và `figures/fig13–fig15`.
+## 4. Analysis
+`bash scripts/run_ext_phobert.sh analyze` calls in order: `ext_analyze_phobert.py` (description + robustness), `ext_confirmatory.py` (E1–E3, Holm, two-level bootstrap, decision rule), `ext_calibration.py`, `ext_deltaw.py`, `ext_alpha.py`, `ext_make_figures.py`. Results go to `results/ext/phobert/` and `figures/fig13–fig15`.
 
-## 5. Điểm dễ sai
-- **LR map thiếu rank → rank bị bỏ qua im lặng.** Luôn chạy `preflight_main` trước `final`.
-- **Seed tune ≠ seed chạy chính.** Preflight kiểm tra.
-- **Resume theo `run_id`**: chạy lại một giai đoạn là an toàn; seed được chia GPU theo `seed % NGPU` nên không chạy trùng giữa các giai đoạn. Nếu đổi `NGPU` giữa chừng, gộp bằng `ext_merge.py` (khử trùng run_id) và chấp nhận có thể chạy dư vài lượt.
-- **Logits và ΔW của B1 cũ không có trong repo** → bootstrap ghép cặp và hiệu chuẩn cho PhoBERT chỉ làm được với B1X (đã chạy lại, có đủ logits).
-- **Sập (F1 < 0,25)**: giữ nguyên, không chạy lại để "chữa".
-- **Không thêm seed sau khi xem kết quả.**
+## 5. Common pitfalls
+- **An LR map missing a rank → the rank is skipped silently.** Always run `preflight_main` before `final`.
+- **Tuning seeds ≠ main-run seeds.** Preflight checks this.
+- **Resume by `run_id`**: re-running a stage is safe; seeds are split across GPUs by `seed % NGPU`, so nothing is run twice across stages. If you change `NGPU` midway, merge with `ext_merge.py` (dedupes run_id) and accept that a few runs may be redundant.
+- **Logits and ΔW of the old B1 are not in the repo** → the paired bootstrap and calibration for PhoBERT can only be done with B1X (re-run, with full logits).
+- **Crashes (F1 < 0.25)**: keep them as they are; do not re-run to "fix" them.
+- **Do not add seeds after seeing results.**
 
-## 6. Tiến độ gợi ý (hôm nay 26/10/2026, hạn cuối năm)
-| Tuần | Việc |
+## 6. Suggested schedule (today is 26/10/2026, deadline end of year)
+| Week | Task |
 |---|---|
-| 26/10–1/11 | OSF + tag v2.1; test; preflight; bắt đầu `tune_base` |
-| 2/11–8/11 | `lr_rule_base`, `tune_ext`, `lr_rule_final`; bắt đầu `final` |
-| 9/11–22/11 | hoàn tất `final`, P2 (`robust_*`, `alpha`) |
-| 23/11–6/12 | `analyze`, hình, bảng; rà soát |
-| 7/12–20/12 | viết bài, gửi cô góp ý |
-| 21/12–31/12 | dự phòng; P3 nếu cần; chỉnh sửa |
-Kiểm tra hạn mức GPU Kaggle theo tuần: tuần 2 và 3 dùng nhiều nhất.
+| 26/10–1/11 | OSF + tag v2.1; tests; preflight; start `tune_base` |
+| 2/11–8/11 | `lr_rule_base`, `tune_ext`, `lr_rule_final`; start `final` |
+| 9/11–22/11 | finish `final`, P2 (`robust_*`, `alpha`) |
+| 23/11–6/12 | `analyze`, figures, tables; review |
+| 7/12–20/12 | write the paper, send to the instructor for feedback |
+| 21/12–31/12 | buffer; P3 if needed; revisions |
+Check the Kaggle GPU quota week by week: weeks 2 and 3 use the most.
 
-## 7. Danh sách kiểm tra trước khi nộp
-- [ ] Tag `analysis-plan-v2.1` có ngày trước lượt chạy đầu tiên; OSF đã cập nhật.
-- [ ] Mọi lượt cùng commit và phiên bản thư viện; cột `git` có đúng một giá trị.
-- [ ] `merge_final` báo `complete=True` (80 lượt); manifest đã commit.
-- [ ] Báo cáo cả kết quả 8 seed và 16 seed; cả lượt sập.
-- [ ] Bảng đồng nhất thiết kế (A) và yếu tố gây nhiễu (B) có trong bài.
-- [ ] H3 ghi rõ chỉ kiểm cho XLM-R (nếu không chạy P3).
-- [ ] Sửa các câu quá lời trong CHANGELOG/bản thảo ("chứng minh", "H3 bền vững").
+## 7. Checklist before submission
+- [ ] The `analysis-plan-v2.1` tag is dated before the first run; OSF is updated.
+- [ ] All runs use the same commit and library versions; the `git` column has exactly one value.
+- [ ] `merge_final` reports `complete=True` (80 runs); the manifest is committed.
+- [ ] Report both the 8-seed and 16-seed results, and the crashed runs.
+- [ ] The design parity table (A) and the confounders (B) appear in the paper.
+- [ ] H3 is stated as tested only for XLM-R (if P3 is not run).
+- [ ] Fix overstated sentences in the CHANGELOG/manuscript ("proves", "H3 is robust").

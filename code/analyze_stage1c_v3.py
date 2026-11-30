@@ -4,7 +4,7 @@ Pre-registered:
 - Primary: NLL unweighted
 - Secondary: Macro-F1
 - Confirmatory tests (Holm m=6): TOST per module (rank32 - rank1)
-- LRT (ML, không REML): module × rank interaction
+- LRT (ML, not REML): module × rank interaction
 - Report δ ∈ {0.01, 0.02, 0.03}
 """
 import sys, io
@@ -54,7 +54,7 @@ def tost_1samp(x, delta, alpha=0.05):
 
 
 def lrt_interaction(df, metric):
-    """LRT cho module × rank interaction. Dùng ML, không REML."""
+    """LRT for the module × rank interaction. Uses ML, not REML."""
     import statsmodels.formula.api as smf
     df = df.copy()
     df['log2rank'] = np.log2(df['rank'])

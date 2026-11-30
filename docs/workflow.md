@@ -1,5 +1,5 @@
 ﻿# Workflow
-> **Mọi session Kaggle mới:** đọc và làm theo `docs/SETUP_KAGGLE.md` trước khi chạy bất kỳ cell nào.
+> **Every new Kaggle session:** read and follow `docs/SETUP_KAGGLE.md` before running any cell.
 
 ## Cycle
 
@@ -12,7 +12,7 @@
 ### 2. Kaggle — train
 - Update Dataset peft-code
 - Mount peft-code, peft-data
-- Chạy notebook
+- Run the notebook
 - Save Version
 
 ### 3. Local — pull
@@ -26,11 +26,11 @@
 
 ## Resume
 
-run_pilot.py đọc file --out nếu có, bỏ qua lượt đã chạy.
+run_pilot.py reads the --out file if it exists and skips runs already done.
 
-## Khi Kaggle bị ngắt
+## When Kaggle is interrupted
 
-1. Save Version lại
-2. Upload output cũ vào Dataset peft-results
-3. Mount vào notebook
-4. Chạy lại, script tự resume
+1. Save Version again
+2. Upload the old output to the Dataset peft-results
+3. Mount it in the notebook
+4. Re-run; the script resumes by itself

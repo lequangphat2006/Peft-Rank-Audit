@@ -1,4 +1,4 @@
-"""Kiểm thử tự động cho các script EXT-1 bằng dữ liệu tổng hợp (không cần GPU, không cần dữ liệu thật).
+"""Automated tests for the EXT-1 scripts using synthetic data (no GPU, no real data needed).
 
   python -m pytest code/test_ext_analysis.py -q
 """
@@ -20,7 +20,7 @@ import ext_preflight as P  # noqa: E402
 
 # ------------------------------------------------------------------ helpers
 def tune_df(table, seeds=(400, 401, 402)):
-    """table: {rank: {lr: f1}} -> DataFrame giống CSV tune của run_pilot.py."""
+    """table: {rank: {lr: f1}} -> DataFrame like the run_pilot.py tuning CSV."""
     rows = []
     for r, d in table.items():
         for lr, f1 in d.items():
@@ -39,7 +39,7 @@ def runs_df(model, seeds, ranks, f1_of, lr=2e-4, cell="B1"):
     return pd.DataFrame(rows)
 
 
-# -------------------------------------------------------------- quy tắc LR
+# -------------------------------------------------------------- LR rule
 def test_lr_rule_flags_low_edge_and_extends():
     base = {32: {1e-4: 0.817, 2e-4: 0.806, 5e-4: 0.62, 1e-3: 0.25}}
     dec, needs = L.decide(tune_df(base), stage="base")
@@ -48,14 +48,14 @@ def test_lr_rule_flags_low_edge_and_extends():
     ext = dict(base[32]); ext[5e-5] = 0.830
     dec, _ = L.decide(tune_df({32: ext}), stage="final")
     assert dec[32]["best_lr"] == 5e-5 and dec[32]["extended"]
-    assert dec[32]["still_on_edge_after_extension"] == "low"   # không mở rộng thêm một bước nữa
+    assert dec[32]["still_on_edge_after_extension"] == "low"   # do not extend one more step
 
 
 def test_lr_rule_extension_not_better_keeps_base_choice():
     t = {1: {1e-4: 0.79, 2e-4: 0.81, 5e-4: 0.805, 1e-3: 0.816}}
     dec, needs = L.decide(tune_df(t), stage="base")
     assert needs == {1: "high"}
-    t[1][2e-3] = 0.80                                  # đã chạy mở rộng nhưng không tốt hơn
+    t[1][2e-3] = 0.80                                  # extension was run but not better
     dec, needs = L.decide(tune_df(t), stage="final")
     assert dec[1]["best_lr"] == 1e-3 and dec[1]["still_on_edge_after_extension"] is None
 
@@ -63,7 +63,7 @@ def test_lr_rule_extension_not_better_keeps_base_choice():
 def test_lr_rule_tie_goes_to_smaller_lr_and_ignores_unneeded_ext():
     t = {8: {1e-4: 0.8143, 2e-4: 0.8119, 5e-4: 0.8176, 1e-3: 0.8064, 5e-5: 0.9}}
     dec, _ = L.decide(tune_df(t), stage="final")
-    # 1e-4 và 5e-4 hòa (< 0,005) -> chọn nhỏ hơn = 1e-4 = biên dưới -> được xét 5e-5
+    # 1e-4 and 5e-4 tie (< 0.005) -> choose the smaller = 1e-4 = lower edge -> 5e-5 is considered
     assert dec[8]["edge_of_base_grid"] == "low"
     assert dec[8]["best_lr"] == 5e-5
 
@@ -75,7 +75,7 @@ def test_lr_rule_crash_rate_reported():
     assert row["crash_rate"] == 1.0
 
 
-# -------------------------------------------------------- thống kê chung
+# -------------------------------------------------------- common statistics
 def test_per_seed_effects_recovers_slope():
     d = runs_df("P", range(300, 306), [1, 4, 8, 16, 32], lambda s, r: 0.80 + 0.004 * np.log2(r))
     e, drop = C.per_seed_effects(d, "macro_f1", [1, 4, 8, 16, 32])
@@ -114,19 +114,19 @@ def test_e1_detects_interaction_and_null():
     assert w2["p"] > 0.05 and w2["ci95"][0] < 0 < w2["ci95"][1]
 
 
-# --------------------------------------------------------------- gộp shard
+# --------------------------------------------------------------- shard merging
 def test_merge_dedupe_conflict_and_missing(tmp_path):
     d = runs_df("P", [300, 301], [1, 8], lambda s, r: 0.8)
     a, b = tmp_path / "a.csv", tmp_path / "b.csv"
     d.to_csv(a, index=False)
-    d2 = d.copy(); d2.loc[0, "macro_f1"] = 0.9       # cùng run_id, số liệu khác
+    d2 = d.copy(); d2.loc[0, "macro_f1"] = 0.9       # same run_id, different values
     d2.to_csv(b, index=False)
     df, src, n_dup, conflicts = M.merge([str(a), str(b)])
     assert len(df) == 4 and n_dup == 4 and len(conflicts) == 1
     assert M.parse_seeds(["300-302", "400"]) == [300, 301, 302, 400]
 
 
-# --------------------------------------------------------- bootstrap hai tầng
+# --------------------------------------------------------- two-level bootstrap
 def make_logits(dirpath, df, acc_of, N=400, seed=0):
     rng = np.random.default_rng(seed)
     gold = rng.integers(0, 3, N)
@@ -142,7 +142,7 @@ def test_two_level_bootstrap_separates_effect_from_null(tmp_path):
     p = runs_df("P", range(300, 308), ranks, lambda s, r: 0.0, cell="B1")
     x = runs_df("X", range(200, 208), ranks, lambda s, r: 0.0, cell="R1")
     make_logits(tmp_path / "p", p, lambda r: 0.80 + 0.03 * np.log2(r) / 5, seed=3)
-    make_logits(tmp_path / "x", x, lambda r: 0.80, seed=3)    # cùng seed -> cùng gold
+    make_logits(tmp_path / "x", x, lambda r: 0.80, seed=3)    # same seed -> same gold
     b = X.two_level_bootstrap(p, x, str(tmp_path / "p"), str(tmp_path / "x"), ranks, n_boot=150)
     assert b["point"]["delta"] > 0.01
     assert b["two_level"]["ci95_delta"][1] - b["two_level"]["ci95_delta"][0] >= \
@@ -154,7 +154,7 @@ def test_bootstrap_rejects_different_gold(tmp_path):
     p = runs_df("P", [300, 301], ranks, lambda s, r: 0.0, cell="B1")
     x = runs_df("X", [200, 201], ranks, lambda s, r: 0.0, cell="R1")
     make_logits(tmp_path / "p", p, lambda r: 0.8, seed=1)
-    make_logits(tmp_path / "x", x, lambda r: 0.8, seed=2)    # gold khác
+    make_logits(tmp_path / "x", x, lambda r: 0.8, seed=2)    # different gold
     with pytest.raises(ValueError):
         X.two_level_bootstrap(p, x, str(tmp_path / "p"), str(tmp_path / "x"), ranks, n_boot=5)
 
@@ -163,7 +163,7 @@ def test_bootstrap_rejects_different_gold(tmp_path):
 def test_preflight_detects_missing_rank_and_seed_overlap(tmp_path, capsys):
     import json
     f = tmp_path / "m.json"
-    f.write_text(json.dumps({"1": 2e-4, "4": 2e-4, "16": 2e-4, "32": 1e-4}))   # thiếu rank 8 như phobert_lr_map.json cũ
+    f.write_text(json.dumps({"1": 2e-4, "4": 2e-4, "16": 2e-4, "32": 1e-4}))   # missing rank 8 like the old phobert_lr_map.json
     P._fail = 0
     P.check_lr_map(str(f), [1, 4, 8, 16, 32])
     assert P._fail == 1

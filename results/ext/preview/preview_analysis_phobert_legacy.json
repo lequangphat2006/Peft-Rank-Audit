@@ -113,7 +113,7 @@
   "p": 0.4081841157494726
  },
  "saturation_rank_tol_0.005": 32,
- "seed_sensitivity_4 seed \u0111\u1ea7u": {
+ "seed_sensitivity_first 4 seeds": {
   "n_seeds_used": 4,
   "seeds_dropped": [],
   "f1_total": {
@@ -161,7 +161,7 @@
    ]
   }
  },
- "seed_sensitivity_4 seed m\u1edbi": {
+ "seed_sensitivity_4 new seeds": {
   "n_seeds_used": 4,
   "seeds_dropped": [],
   "f1_total": {
@@ -209,7 +209,7 @@
    ]
   }
  },
- "seed_sensitivity_8 seed": {
+ "seed_sensitivity_8 seeds": {
   "n_seeds_used": 8,
   "seeds_dropped": [],
   "f1_total": {

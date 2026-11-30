@@ -105,7 +105,7 @@ def test_power_sim_monotone():
 
 
 def test_end_to_end_tiny_training():
-    """train_and_eval v2 trả (final, epochwise).
+    """train_and_eval v2 returns (final, epochwise).
 
     final = {'cal': (metrics, logits, gold), 'eval': (metrics, logits, gold)}
     epochwise = list[{'epoch': int, 'train_loss': float, 'cal_macro_f1': ..., ...}]
@@ -170,13 +170,13 @@ def test_end_to_end_tiny_training():
 
 
 def test_dynamic_padding_loader():
-    """make_loader v2 nhận items đã tokenize; batches padded theo max nội bộ."""
+    """make_loader v2 takes already-tokenized items; batches are padded to their own internal max."""
     import run_pilot
     from tokenizers import Tokenizer, models, pre_tokenizers, trainers
     from transformers import PreTrainedTokenizerFast
 
-    texts = ["tot"] * 8 + [
-        "giang day rat nhiet tinh va gan gui voi sinh vien"] * 8
+    texts = ["good"] * 8 + [
+        "teaching very enthusiastically and close to students"] * 8
 
     tk = Tokenizer(models.WordLevel(unk_token="<unk>"))
     tk.pre_tokenizer = pre_tokenizers.Whitespace()
@@ -186,7 +186,7 @@ def test_dynamic_padding_loader():
         tokenizer_object=tk, bos_token="<s>", pad_token="<pad>",
         eos_token="</s>", unk_token="<unk>")
 
-    # Tokenize thành items dicts
+    # Tokenize into item dicts
     enc = tok(texts, truncation=True, max_length=128, padding=False)
     items = [
         {"input_ids": ids, "attention_mask": am, "labels": i % 3}
@@ -195,7 +195,7 @@ def test_dynamic_padding_loader():
 
     dl = run_pilot.make_loader(tok, items, bs=4, shuffle=False, seed=0)
 
-    # Batch lengths: batch với "tot" ngắn hơn batch với câu dài
+    # Batch lengths: the batch with "good" is shorter than the batch with long sentences
     lens = [ids.shape[1] for ids, mask, y in dl]
     assert min(lens) < max(lens) < 128, \
         "batches should be padded to their own max length"
@@ -203,7 +203,7 @@ def test_dynamic_padding_loader():
     ids, mask, y = next(iter(dl))
     assert ids.shape == mask.shape
     assert len(y) == 4
-    # labels 0..7 % 3 → [0,1,2,0] cho 4 item đầu
+    # labels 0..7 % 3 → [0,1,2,0] for the first 4 items
     assert y.tolist() == [0, 1, 2, 0]
 
 
@@ -217,7 +217,7 @@ def test_load_csv_bom():
 
 
 def test_group_config_definitions():
-    """GROUPS dict định nghĩa đúng, cover hết 12 layers."""
+    """The GROUPS dict is defined correctly and covers all 12 layers."""
     import run_pilot
     assert run_pilot.GROUPS == {
         'bottom': [0, 1, 2, 3],
@@ -231,7 +231,7 @@ def test_group_config_definitions():
 
 
 def test_group_config_layer_ranks():
-    """Group config tạo layer_ranks đúng."""
+    """Group config produces the correct layer_ranks."""
     import run_pilot
     layer_ranks = [8] * 12
     for m in run_pilot.GROUPS['bottom']:

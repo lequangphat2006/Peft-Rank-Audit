@@ -178,16 +178,16 @@ def test_method_head(tiny, tmp_path):
     assert row["method"] == "head"
     assert "__mhead" in row["run_id"]
     n = int(row["lora_params"])
-    # Kiểm tra tính chất thay vì hardcode kiến trúc:
-    #   head-only: ít tham số, chỉ classifier
-    #   tiny XLM-R (hidden=32, K=3) dùng 2 lớp: dense(32,32)+out_proj(32,3)
-    #   Công thức XLM-R: hidden^2 + hidden + hidden*K + K = 1155
-    #   Công thức BERT  : hidden*K + K = 99
+    # Check properties instead of hard-coding the architecture:
+    #   head-only: few parameters, classifier only
+    #   tiny XLM-R (hidden=32, K=3) uses 2 layers: dense(32,32)+out_proj(32,3)
+    #   XLM-R formula: hidden^2 + hidden + hidden*K + K = 1155
+    #   BERT formula : hidden*K + K = 99
     expected_xlmr = 32 * 32 + 32 + 32 * 3 + 3   # 1155
     expected_bert = 32 * 3 + 3                  # 99
-    assert 0 < n < 10000, f"head: n={n} ngoài (0, 10000)"
+    assert 0 < n < 10000, f"head: n={n} outside (0, 10000)"
     assert n in (expected_xlmr, expected_bert), \
-        f"head: n={n}, expected {expected_xlmr} (XLM-R) hoặc {expected_bert} (BERT)"
+        f"head: n={n}, expected {expected_xlmr} (XLM-R) or {expected_bert} (BERT)"
 
 
 # --- 6. --method full: many trainable params, no LoRA ------------------------------------
@@ -199,7 +199,7 @@ def test_method_full(tiny, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     row = list(csv.DictReader(open(out, encoding="utf-8")))[0]
     assert row["method"] == "full"
-    # tiny XLM-R có hidden=32, 12 layers -> ~100k+ params
+    # tiny XLM-R has hidden=32, 12 layers -> ~100k+ params
     assert int(row["lora_params"]) > 10000, f"full: {row['lora_params']} too few"
 
 

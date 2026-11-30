@@ -1,4 +1,4 @@
-"""Test run_adalora.py tren model XLM-R tieu hon (random init), khong can tai gi tu HF Hub."""
+"""Test run_adalora.py on a tiny XLM-R model (random init), no download from the HF Hub needed."""
 import csv
 import json
 import os
@@ -75,7 +75,7 @@ def test_rejects_init_not_greater_than_target(tiny_env, tmp_path):
 def test_schedule_steps_peft_semantics():
     assert ra.schedule_steps(2400, 0.1, 0.4, 50) == (240, 960)
     with pytest.raises(ValueError):
-        ra.schedule_steps(2400, 0.1, 0.9, 50)  # cua so cat tia qua hep
+        ra.schedule_steps(2400, 0.1, 0.9, 50)  # pruning window too narrow
 
 
 def test_run_id_unique_and_stable():
@@ -94,19 +94,19 @@ def test_end_to_end_prunes_to_budget_and_resumes(tiny_env, tmp_path):
     assert 0.0 <= float(r["macro_f1"]) <= 1.0 and float(r["nll"]) > 0
     # 2 layer x 6 module = 12 module, target_r = 2 -> ngan sach 24
     assert int(r["target_budget"]) == 24
-    assert int(r["final_rank_sum"]) <= 24 + 12  # sai so do hoa (ties) khong vuot qua 1 triplet/module
+    assert int(r["final_rank_sum"]) <= 24 + 12  # rounding error (ties) does not exceed 1 triplet/module
     assert int(r["final_rank_max"]) <= 4 and int(r["final_rank_min"]) >= 0
-    # chi 12 module duoc gan, khong dinh classifier.dense
+    # only 12 modules are targeted, classifier.dense is not touched
     rk = json.load(open(tmp_path / "res" / "adalora_rank" / (r["run_id"] + ".json")))["ranks"]
     assert len(rk) == 12 and all("classifier" not in k for k in rk)
     assert (tmp_path / "res" / "logits" / (r["run_id"] + ".npz")).exists()
-    # chay lai: run_id da xong -> bo qua
+    # re-run: run_id already done -> skip
     ra.main(_argv(tiny_env, out))
     assert len(list(csv.DictReader(open(out, encoding="utf-8")))) == 1
 
 
 def test_loss_includes_orth_reg(tiny_env):
-    """Loss tu model phai lon hon CE thuan (PEFT cong orthogonal regularization khi truyen labels)."""
+    """Model loss must be greater than plain CE (PEFT adds orthogonal regularization when labels are passed)."""
     import torch
     import torch.nn.functional as F
     args = ra.parse_args(_argv(tiny_env, tiny_env / "o.csv"))

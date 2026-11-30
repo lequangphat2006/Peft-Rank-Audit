@@ -1,7 +1,7 @@
-"""Power analysis cho negative result pilot.
+"""Power analysis for the negative-result pilot.
 
-Tính power nếu effect size thực sự là 0.005, 0.010, 0.015 với n_seeds = 5, 10, 20, 30.
-Dùng two-sample t-test giữa rank 1 vs rank 32 (paired by seed).
+Computes power if the true effect size is 0.005, 0.010, 0.015 with n_seeds = 5, 10, 20, 30.
+Uses a two-sample t-test between rank 1 vs rank 32 (paired by seed).
 """
 import sys, io
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
@@ -45,10 +45,10 @@ def main():
         print(line)
 
     print()
-    print('=== Đọc ===')
-    print('- Power >= 0.8 là ngưỡng chuẩn')
-    print('- Nếu power < 0.8 ngay cả ở n=50 → effect cần lớn hơn để detect')
-    print('- Nếu power >= 0.8 ở n=5 → 5 seeds đủ')
+    print('=== How to read ===')
+    print('- Power >= 0.8 is the standard threshold')
+    print('- If power < 0.8 even at n=50 → the effect must be larger to detect')
+    print('- If power >= 0.8 at n=5 → 5 seeds are enough')
 
 
 if __name__ == '__main__':

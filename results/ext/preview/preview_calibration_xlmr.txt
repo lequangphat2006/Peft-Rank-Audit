@@ -1,5 +1,5 @@
 
-=== XLM-R: nhiệt độ T, NLL, NLL sau chỉnh nhiệt, ECE (n=16 seed) ===
+=== XLM-R: temperature T, NLL, NLL after temperature scaling, ECE (n=16 seeds) ===
            T     nll  nll_ts  ece_ts  macro_f1
 rank                                          
 1     1.5832  0.2089  0.1732  0.0151    0.8384

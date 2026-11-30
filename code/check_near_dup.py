@@ -1,4 +1,4 @@
-"""Check near-duplicate leakage train <-> cal / test, cho mọi task.
+"""Check near-duplicate leakage train <-> cal / test, for every task.
 
 Usage:
   python code/check_near_dup.py --data_dir data/vsfc_sent

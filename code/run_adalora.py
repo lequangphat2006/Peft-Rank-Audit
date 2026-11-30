@@ -1,29 +1,29 @@
-"""run_adalora.py v2 - AdaLoRA baseline cho so sanh "Adaptive Rank vs Global Rank".
+"""run_adalora.py v2 - AdaLoRA baseline for the "Adaptive Rank vs Global Rank" comparison.
 
-Chay CUNG giao thuc voi run_pilot.py de so sanh cong bang (xem README, muc "Quyet dinh thiet ke"):
-  * du lieu train/calibration/test, max_len 128, dynamic padding, batch 32, ham load/token hoa cua run_pilot
-  * 72 module dich duoc liet ke tuong minh (6 module x 12 layer, rankcap.module_names),
-    KHONG dung suffix "dense" nen khong cham vao classifier.dense / pooler
-  * AdamW (wd 0.01), warmup 10% + cosine, clip grad 1.0, fp16 autocast + GradScaler
-  * cross-entropy khong trong so (+ orthogonal regularization cua AdaLoRA do PEFT cong vao loss)
-  * set_seed day du (random/numpy/torch/cuda) TRUOC khi tao model -> cung seed thi cung khoi tao classifier
-    voi cac luot LoRA, ghep cap theo seed duoc
-  * metric/CSV cung cot voi run_pilot (macro_f1, f1 theo lop, accuracy, nll, cal_*), run_id de resume,
-    luu logits/epochwise de phan tich hieu chuan sau nay
+Runs the SAME protocol as run_pilot.py for a fair comparison (see README, section "Design decisions"):
+  * train/calibration/test data, max_len 128, dynamic padding, batch 32, run_pilot's load/tokenize functions
+  * 72 target modules listed explicitly (6 modules x 12 layers, rankcap.module_names),
+    does NOT use the "dense" suffix, so classifier.dense / pooler are not touched
+  * AdamW (wd 0.01), warmup 10% + cosine, grad clip 1.0, fp16 autocast + GradScaler
+  * unweighted cross-entropy (+ AdaLoRA's orthogonal regularization, added to the loss by PEFT)
+  * full set_seed (random/numpy/torch/cuda) BEFORE creating the model -> the same seed gives the same classifier init
+    as the LoRA runs, so runs can be paired by seed
+  * metrics/CSV columns identical to run_pilot (macro_f1, per-class f1, accuracy, nll, cal_*), run_id for resume,
+    saves logits/epochwise for later calibration analysis
 
-Dac thu AdaLoRA (da doi chieu voi peft 0.21 trong tuners/adalora):
-  * init_rank > target_rank. target_rank la rank TRUNG BINH cuoi cung moi module (target_bgt = target_r * 72).
-    Muon ngan sach khop LoRA global rank 8 thi dung target_rank 8, init_rank 12.
-  * update_and_allocate() phai goi SAU optimizer.step() va TRUOC zero_grad() (can p.grad).
-  * Voi GradScaler fp16, luot bi bo qua do overflow co grad inf/nan -> zero grad truoc khi cap nhat do quan trong
-    de khong lam hong EMA.
-  * Trong PEFT, `tfinal` la SO BUOC CUOI CUNG gia tri rank bi co dinh (khong phai moc bat dau). Cat tia dien ra
-    trong khoang (tinit, total_step - tfinal]. Mac dinh tinit=10%, tfinal=40% tong buoc -> cat tia tu 10% den 60%.
-  * lora_alpha = 2 * init_rank de he so scaling alpha/r = 2 nhu cac luot LoRA (alpha = 2r).
-  * Loss lay tu outputs.loss (truyen labels vao model) vi PEFT chi cong orthogonal regularization
-    (orth_reg_weight, mac dinh 0.5) khi model tu tinh loss.
+AdaLoRA specifics (checked against peft 0.21 in tuners/adalora):
+  * init_rank > target_rank. target_rank is the FINAL AVERAGE rank per module (target_bgt = target_r * 72).
+    To match the budget of LoRA with global rank 8, use target_rank 8, init_rank 12.
+  * update_and_allocate() must be called AFTER optimizer.step() and BEFORE zero_grad() (needs p.grad).
+  * With fp16 GradScaler, steps skipped due to overflow have inf/nan grads -> zeroing grads before the update matters
+    so that the EMA is not corrupted.
+  * In PEFT, `tfinal` is the number of FINAL steps during which the rank values are frozen (not a start point). Pruning happens
+    in the interval (tinit, total_step - tfinal]. Defaults tinit=10%, tfinal=40% of total steps -> pruning from 10% to 60%.
+  * lora_alpha = 2 * init_rank so that the scaling factor alpha/r = 2 as in the LoRA runs (alpha = 2r).
+  * Loss is taken from outputs.loss (pass labels into the model) because PEFT only adds the orthogonal regularization
+    (orth_reg_weight, default 0.5) when the model computes the loss itself.
 
-Vi du (Kaggle, 1 GPU):
+Example (Kaggle, 1 GPU):
   python run_adalora.py --data_dir /kaggle/input/datasets/lequangphat260206/peft-data \\
       --out /kaggle/working/results/global/adalora_results.csv \\
       --seeds 300 301 302 --epochs 6 --lr 2e-4 --init_rank 12 --target_rank 8
@@ -59,8 +59,8 @@ def schedule_steps(total_steps, tinit_frac, tfinal_frac, deltaT):
     prune_window = total_steps - tfinal - tinit
     if prune_window < deltaT:
         raise ValueError(
-            f"Cua so cat tia = total_step - tfinal - tinit = {prune_window} < deltaT = {deltaT}. "
-            "Giam --tinit_frac/--tfinal_frac hoac --deltaT.")
+            f"Pruning window = total_step - tfinal - tinit = {prune_window} < deltaT = {deltaT}. "
+            "Reduce --tinit_frac/--tfinal_frac or --deltaT.")
     return tinit, tfinal
 
 
@@ -74,9 +74,9 @@ def build_jobs(args):
             raw = json.load(f)
         lr_map = {int(k): float(v["best_lr"] if isinstance(v, dict) else v) for k, v in raw.items()}
         if args.target_rank not in lr_map:
-            raise SystemExit(f"--lr_map khong co rank {args.target_rank}: {sorted(lr_map)}")
+            raise SystemExit(f"--lr_map has no rank {args.target_rank}: {sorted(lr_map)}")
         lr_list = [lr_map[args.target_rank]]
-        print(f"[run_adalora] LR lay tu lr_map cho rank {args.target_rank}: {lr_list[0]:g}", flush=True)
+        print(f"[run_adalora] LR taken from lr_map for rank {args.target_rank}: {lr_list[0]:g}", flush=True)
     jobs = []
     for s in seeds:
         for ep in epochs_list:
@@ -104,7 +104,7 @@ def build_adalora_model(args, K, seed, total_steps, tinit, tfinal):
     from peft import AdaLoraConfig, TaskType, get_peft_model
     rp.set_seed(seed)
     base = AutoModelForSequenceClassification.from_pretrained(args.model, num_labels=K)
-    targets = rankcap.module_names(base)  # 6 module/layer, ten day du, khong dung suffix "dense"
+    targets = rankcap.module_names(base)  # 6 modules/layer, full names, no "dense" suffix
     cfg = AdaLoraConfig(
         task_type=TaskType.SEQ_CLS,
         init_r=args.init_rank, target_r=args.target_rank,
@@ -122,7 +122,7 @@ def build_adalora_model(args, K, seed, total_steps, tinit, tfinal):
 
 
 def final_ranks(peft_model):
-    """Rank cuoi cung cua tung module = so phan tu lora_E khac 0 (phan tu bi cat bi masked_fill = 0)."""
+    """Final rank of each module = number of non-zero lora_E entries (pruned entries are masked_fill = 0)."""
     out = {}
     for n, p in peft_model.named_parameters():
         if ".lora_E." in n:
@@ -153,19 +153,19 @@ def train_and_eval(model, train_dl, cal_dl, eval_dl, epochs, lr, device, amp_dty
             ids, mask, y = ids.to(device), mask.to(device), y.to(device)
             with torch.autocast(device_type=device, dtype=amp_dtype, enabled=amp_dtype is not None):
                 out = model(input_ids=ids, attention_mask=mask, labels=y)
-            loss = out.loss  # CE + orth_reg_weight * orthogonal regularization (do PEFT cong vao)
+            loss = out.loss  # CE + orth_reg_weight * orthogonal regularization (added by PEFT)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             gn = torch.nn.utils.clip_grad_norm_(params, clip)
             finite = bool(torch.isfinite(gn))
             scaler.step(opt); scaler.update(); sched.step()
             if not finite:
-                # GradScaler da bo qua optimizer.step(); grad inf/nan se lam hong EMA do quan trong cua AdaLoRA
+                # GradScaler skipped optimizer.step(); inf/nan grads would corrupt AdaLoRA's importance EMA
                 n_skipped += 1
                 for p in params:
                     if p.grad is not None:
                         p.grad.zero_()
-            model.base_model.update_and_allocate(global_step)  # SAU step, TRUOC zero_grad
+            model.base_model.update_and_allocate(global_step)  # AFTER step, BEFORE zero_grad
             opt.zero_grad(set_to_none=True)
             global_step += 1
             run_loss += float(loss.detach())
@@ -209,7 +209,7 @@ def run_one(args, tok, K, loaders, job, precision):
 
 # ------------------------------------------------------------------------------ main
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description="AdaLoRA baseline (cung giao thuc voi run_pilot.py)")
+    ap = argparse.ArgumentParser(description="AdaLoRA baseline (same protocol as run_pilot.py)")
     ap.add_argument("--data_dir", required=True)
     ap.add_argument("--model", default="FacebookAI/xlm-roberta-base")
     ap.add_argument("--out", required=True)
@@ -218,12 +218,12 @@ def parse_args(argv=None):
     ap.add_argument("--epochs", type=int, default=6); ap.add_argument("--epochs_list", type=int, nargs="*")
     ap.add_argument("--lr", type=float, default=2e-4); ap.add_argument("--lr_list", type=float, nargs="*")
     ap.add_argument("--lr_map", default=None,
-                    help="JSON {rank: lr} hoac {rank: {best_lr: lr}} (tuning_decision.json); lay LR cua --target_rank")
+                    help="JSON {rank: lr} or {rank: {best_lr: lr}} (tuning_decision.json); takes the LR of --target_rank")
     ap.add_argument("--init_rank", type=int, default=12)
     ap.add_argument("--target_rank", type=int, default=8)
-    ap.add_argument("--tinit_frac", type=float, default=0.1, help="ty le buoc khoi dong truoc khi cat tia")
+    ap.add_argument("--tinit_frac", type=float, default=0.1, help="fraction of warm-up steps before pruning")
     ap.add_argument("--tfinal_frac", type=float, default=0.4,
-                    help="ty le buoc CUOI giu rank co dinh (ngu nghia cua PEFT)")
+                    help="fraction of FINAL steps with frozen ranks (PEFT semantics)")
     ap.add_argument("--deltaT", type=int, default=50)
     ap.add_argument("--alpha_ratio", type=float, default=2.0, help="lora_alpha = alpha_ratio * init_rank")
     ap.add_argument("--lora_dropout", type=float, default=0.1)
@@ -239,10 +239,10 @@ def parse_args(argv=None):
     ap.add_argument("--shard", default=None)
     ap.add_argument("--dry_run", action="store_true")
     args = ap.parse_args(argv)
-    # AdaLoRA: init_r (rank ban dau, lon) phai > target_r (rank trung binh sau khi cat tia)
+    # AdaLoRA: init_r (initial, larger rank) must be > target_r (average rank after pruning)
     if args.init_rank <= args.target_rank:
-        ap.error(f"init_rank ({args.init_rank}) phai lon hon target_rank ({args.target_rank}). "
-                 "Vi du: --init_rank 12 --target_rank 8")
+        ap.error(f"init_rank ({args.init_rank}) must be greater than target_rank ({args.target_rank}). "
+                 "Example: --init_rank 12 --target_rank 8")
     return args
 
 
@@ -329,7 +329,7 @@ def main(argv=None):
             print(f"{j['run_id']} f1={m['macro_f1']:.4f} nll={m['nll']:.4f} params={n_lora} "
                   f"rank_sum={sum(rvals)}/{args.target_rank * n_mod} (min {min(rvals)}, max {max(rvals)}) "
                   f"skipped={n_skipped} {sec:.0f}s", flush=True)
-    print(f"Da luu ket qua tai: {args.out}")
+    print(f"Results saved to: {args.out}")
 
 
 if __name__ == "__main__":

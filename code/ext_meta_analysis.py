@@ -9,14 +9,14 @@ from ext_common import read_csv, load_lr_map, select_branch, per_seed_effects
 def get_effect(csv_file, lr_map_file):
     try:
         df = read_csv(csv_file)
-        df = df[df['epochs'] == 6] # Chỉ lấy 6 epochs
-        # Lọc nhánh LR (giống hệt ext_confirmatory)
+        df = df[df['epochs'] == 6] # Only keep 6 epochs
+        # Filter the LR branch (identical to ext_confirmatory)
         df_branch = select_branch(df, load_lr_map(lr_map_file))
-        # Tính hiệu ứng theo từng seed
+        # Compute the effect per seed
         sp, _ = per_seed_effects(df_branch, 'macro_f1', ranks=[1, 4, 8, 16, 32])
         return sp['total'].mean(), sp['total'].std(ddof=1), len(sp)
     except Exception as e:
-        print(f"Lỗi ở file {csv_file}: {e}")
+        print(f"Error in file {csv_file}: {e}")
         return None, None, 0
 
 datasets = {
@@ -62,4 +62,4 @@ if results:
     print(f"Tau (Between-iteration SD): {tau:.4f}")
     tc = stats.t.ppf(0.975, df=len(deltas) - 1)
     print(f"95% CI (DL + t, df={len(deltas)-1}): [{mean_re - tc*se_re:+.4f}, {mean_re + tc*se_re:+.4f}]")
-    print("Chạy code/ext_fix_all.py để có bản đọc từ JSON, kèm HKSJ, Q và tau.")
+    print("Run code/ext_fix_all.py to get the JSON-based version, with HKSJ, Q and tau.")

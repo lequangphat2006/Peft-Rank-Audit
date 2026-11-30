@@ -1,4 +1,4 @@
-﻿# Pull results từ Kaggle về local
+﻿# Pull results from Kaggle to local
 # Usage: bash scripts/pull_kaggle.sh <session_number>
 $SESSION = $args[0]
 if (-not $SESSION) {
@@ -12,5 +12,5 @@ if (Test-Path "results/pilot/results_C1.csv") {
     Write-Host "Pulled session $SESSION"
     Get-ChildItem results/pilot/
 } else {
-    Write-Host "Không tìm thấy results_C1.csv"
+    Write-Host "results_C1.csv not found"
 }

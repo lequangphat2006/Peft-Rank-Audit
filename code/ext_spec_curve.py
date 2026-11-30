@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 import os
 
-# Hàm tính hiệu ứng rank 1->32
+# Function computing the rank 1->32 effect
 def calc_rank_effect(df):
     df['log2_rank'] = np.log2(df['rank'])
     effects = []
@@ -10,14 +10,14 @@ def calc_rank_effect(df):
         d = df[df['seed'] == seed]
         if len(d) < 2: continue
         z = np.polyfit(d['log2_rank'], d['macro_f1'], 1)
-        effects.append(z[0] * 5) # Nhân với log2(32)
+        effects.append(z[0] * 5) # Multiply by log2(32)
     return np.mean(effects), np.std(effects, ddof=1)
 
-# Lấy dữ liệu B1X (Tune LR theo rank)
+# Load B1X data (LR tuned per rank)
 pho_main = pd.read_csv("results/ext/phobert/B1X_total.csv")
 xlm_main = pd.read_csv("results/ext/xlmr/XLM_total_v2.csv")
 
-# Lấy dữ liệu Fixed LR 2e-4
+# Load Fixed LR 2e-4 data
 pho_fixed = pho_main[(pho_main['lr'] == 0.0002) & (pho_main['cell'] == 'B1X')]
 xlm_fixed = xlm_main[xlm_main['lr'] == 0.0002]
 

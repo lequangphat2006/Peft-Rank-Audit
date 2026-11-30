@@ -1,15 +1,15 @@
-"""ext_common.py - hàm dùng chung cho phần mở rộng EXT-1 (PhoBERT 5 rank x 16 seed).
+"""ext_common.py - shared functions for the EXT-1 extension (PhoBERT 5 ranks x 16 seeds).
 
-Không huấn luyện gì ở đây. Chỉ gồm:
-  * đọc CSV kết quả, lọc nhánh LR (LR theo rank / LR cố định / LR tốt nhì),
-  * ước lượng hiệu ứng rank theo từng seed (độ dốc theo log2(rank)),
-  * Welch, TOST ghép cặp, hiệu chỉnh Holm,
-  * Macro-F1 nhanh bằng bincount (dùng cho bootstrap hai tầng).
+Nothing is trained here. It only contains:
+  * reading result CSVs, filtering the LR branch (per-rank LR / fixed LR / second-best LR),
+  * per-seed estimation of the rank effect (slope along log2(rank)),
+  * Welch, paired TOST, Holm correction,
+  * fast Macro-F1 via bincount (used for the two-level bootstrap).
 
-Quy ước giữ nguyên như code/analyze_global.py: estimand "tổng hiệu ứng" = độ dốc theo
-log2(rank) x khoảng log2 (rank 1 -> 32 = 5 đơn vị log2). Với thiết kế cân bằng
-(mọi seed có đủ mọi rank) độ dốc OLS có hiệu ứng cố định theo seed bằng đúng trung bình
-các độ dốc theo từng seed, nên hai cách tính cho cùng một số.
+Conventions kept as in code/analyze_global.py: the "total effect" estimand = slope along
+log2(rank) x log2 span (rank 1 -> 32 = 5 log2 units). With a balanced design
+(every seed has every rank), the OLS slope with seed fixed effects equals exactly the mean
+of the per-seed slopes, so the two ways of computing give the same number.
 """
 import os
 import sys
@@ -22,7 +22,7 @@ from scipy import stats
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-CRASH_F1 = 0.25          # định nghĩa "lượt sập" (docs/analysis_plan_v2.0.md mục 9, 2026-10-17)
+CRASH_F1 = 0.25          # definition of a "crashed run" (docs/analysis_plan_v2.0.md section 9, 2026-10-17)
 ALL_RANKS = [1, 4, 8, 16, 32]
 
 
@@ -40,7 +40,7 @@ def sha256_file(path, chunk=1 << 20):
 
 
 def load_lr_map(path):
-    """Đọc {rank: lr} hoặc {rank: {"best_lr": lr, ...}} -> {int: float}."""
+    """Reads {rank: lr} or {rank: {"best_lr": lr, ...}} -> {int: float}."""
     raw = json.load(open(path, encoding="utf-8-sig"))
     out = {}
     for k, v in raw.items():
@@ -57,9 +57,9 @@ def load_second_best(path):
             if isinstance(v, dict) and v.get("second_best_lr") is not None}
 
 
-# ------------------------------------------------------------ chọn nhánh LR
+# ------------------------------------------------------------ LR branch selection
 def select_branch(df, lr_for_rank):
-    """Giữ các dòng có lr == lr_for_rank[rank]. Rank không có trong map bị loại."""
+    """Keeps rows with lr == lr_for_rank[rank]. Ranks absent from the map are dropped."""
     keep = np.zeros(len(df), dtype=bool)
     for r, lr in lr_for_rank.items():
         keep |= ((df["rank"] == r) & np.isclose(df["lr"], lr)).to_numpy()
@@ -76,18 +76,18 @@ def mark_crash(df, col="macro_f1", thr=CRASH_F1):
     return d
 
 
-# ------------------------------------------------------ hiệu ứng theo seed
+# ------------------------------------------------------ per-seed effects
 def per_seed_effects(d, y="macro_f1", ranks=None):
-    """Mỗi seed -> độ dốc theo log2(rank), tổng hiệu ứng (= dốc x khoảng log2) và hiệu rank cao nhất - thấp nhất.
+    """Each seed -> slope along log2(rank), total effect (= slope x log2 span) and highest-rank minus lowest-rank difference.
 
-    Yêu cầu đúng 1 dòng cho mỗi (seed, rank). Seed thiếu rank bị loại và được trả về trong `dropped`.
+    Requires exactly 1 row per (seed, rank). Seeds missing a rank are dropped and returned in `dropped`.
     """
     ranks = sorted(ranks if ranks is not None else d["rank"].unique())
     d = d[d["rank"].isin(ranks)]
     dup = d.groupby(["seed", "rank"]).size()
     if (dup > 1).any():
         bad = dup[dup > 1].index.tolist()[:5]
-        raise ValueError(f"nhiều hơn 1 dòng cho cùng (seed, rank), ví dụ {bad}; hãy lọc theo nhánh LR trước")
+        raise ValueError(f"more than 1 row for the same (seed, rank), e.g. {bad}; filter by LR branch first")
     rows, dropped = [], []
     x = np.log2(np.asarray(ranks, dtype=float))
     span = float(x.max() - x.min())
@@ -103,7 +103,7 @@ def per_seed_effects(d, y="macro_f1", ranks=None):
 
 
 def welch(a, b):
-    """Hiệu a - b, Welch t, df Satterthwaite, CI 95%, p hai phía."""
+    """Difference a - b, Welch t, Satterthwaite df, 95% CI, two-sided p."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)
     se = float(np.sqrt(va + vb))
@@ -116,7 +116,7 @@ def welch(a, b):
 
 
 def perm_p(a, b, n_perm=20000, seed=0):
-    """Kiểm định hoán vị hai phía cho hiệu trung bình (kiểm tra chéo của Welch)."""
+    """Two-sided permutation test for the difference in means (cross-check of Welch)."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     rng = np.random.default_rng(seed)
     pool, na = np.concatenate([a, b]), len(a)
@@ -136,7 +136,7 @@ def one_sample(x):
 
 
 def tost_from(m, se, df, delta):
-    """TOST hai phía một mẫu; trả (p_tost, CI90)."""
+    """Two-sided one-sample TOST; returns (p_tost, CI90)."""
     t_lo, t_hi = (m + delta) / se, (delta - m) / se
     p = float(max(1 - stats.t.cdf(t_lo, df), 1 - stats.t.cdf(t_hi, df)))
     q = stats.t.ppf(0.95, df)
@@ -159,7 +159,7 @@ def holm(ps):
 
 # --------------------------------------------------------------- F1 nhanh
 def macro_f1_fast(gold, pred, K=3):
-    """Macro-F1 bằng bincount; gold, pred là mảng int cùng độ dài. Lớp vắng mặt có F1 = 0 (như zero_division=0)."""
+    """Macro-F1 via bincount; gold, pred are int arrays of the same length. An absent class has F1 = 0 (like zero_division=0)."""
     cm = np.bincount(gold * K + pred, minlength=K * K).reshape(K, K)
     tp = np.diag(cm).astype(float)
     fp = cm.sum(0) - tp
@@ -173,7 +173,7 @@ def log_summary(msg):
     print(msg, flush=True)
 
 
-try:  # Windows cp1252 -> UTF-8 (giống các script cũ trong repo)
+try:  # Windows cp1252 -> UTF-8 (same as the older scripts in the repo)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 except (AttributeError, OSError):

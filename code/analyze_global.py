@@ -7,7 +7,7 @@ H3 is robust only when both branches agree in sign AND the fixed-LR interaction 
 falls inside the 95% CI of the main branch.
 
 Also reports:
-  * relative delta sensitivity (muc 4.6)
+  * relative delta sensitivity (section 4.6)
   * forest plot data by cell
   * exploratory temperature scaling + ECE
 Usage:
@@ -86,7 +86,7 @@ def temperature_scale(logits_dir, ids_df):
 
 
 def load_lr_decision(path):
-    """Đọc tuning_decision.json -> {rank: best_lr}."""
+    """Reads tuning_decision.json -> {rank: best_lr}."""
     if path is None or not os.path.exists(path):
         return None
     j = json.load(open(path))
@@ -99,11 +99,11 @@ if __name__ == "__main__":
     ap.add_argument("--primary_epochs", type=int, default=6)
     ap.add_argument("--delta_f1", type=float, default=0.01)
     ap.add_argument("--lr_decision", default=None,
-                    help="tuning_decision.json; nếu có, H3 nhánh chính dùng LR theo rank")
+                    help="tuning_decision.json; if given, the main H3 branch uses the per-rank LR")
     ap.add_argument("--fixed_lr", type=float, default=2e-4)
     ap.add_argument("--logits_dir", default=None)
     ap.add_argument("--relative_f1_ref", type=float, default=None,
-                    help="F1 của R1 rank 8 (6 epoch) để tính δ tương đối; mặc định lấy từ data")
+                    help="F1 of R1 rank 8 (6 epochs) for the relative delta; by default taken from the data")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -153,7 +153,7 @@ if __name__ == "__main__":
         ref = float(r8) if np.isfinite(r8) else est_f1["total"]  # fallback
     else:
         ref = float(a.relative_f1_ref)
-    delta_rel = a.delta_f1 * (1.0 / max(ref, 1e-6))  # δ tương đối theo tỉ lệ của R1
+    delta_rel = a.delta_f1 * (1.0 / max(ref, 1e-6))  # relative δ scaled to R1's F1
     out["relative_delta"] = dict(f1_ref=ref, delta_abs=a.delta_f1, delta_rel=delta_rel)
     print(f"\nRelative delta: F1 ref (rank8, {a.primary_epochs} ep) = {ref:.4f}; "
           f"delta_abs = {a.delta_f1}; delta_rel = {delta_rel:.4f}")

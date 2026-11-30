@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""make_figures.py - Tạo toàn bộ hình cho bài báo PEFT Rank Audit.
+"""make_figures.py - Generate all figures for the PEFT Rank Audit paper.
 
-Chạy từ thư mục gốc của repo (hoặc dùng --root):
+Run from the repo root (or use --root):
 
-    python code/make_figures.py                       # tạo tất cả
-    python code/make_figures.py --only fig03 fig05    # chỉ một số hình
-    python code/make_figures.py --no-logits           # bỏ các hình cần logits
-    python code/make_figures.py --formats png pdf     # định dạng xuất
+    python code/make_figures.py                       # generate all
+    python code/make_figures.py --only fig03 fig05    # only some figures
+    python code/make_figures.py --no-logits           # skip figures that need logits
+    python code/make_figures.py --formats png pdf     # export formats
 
-Mỗi hình đọc đúng các file kết quả có trong repo, không có số liệu gõ tay.
-Đầu ra: figures/figNN_*.{png,pdf} và figures/manifest.json (nguồn dữ liệu từng hình).
+Each figure reads exactly the result files present in the repo; no hand-typed numbers.
+Output: figures/figNN_*.{png,pdf} and figures/manifest.json (data source of each figure).
 
-Phụ thuộc: numpy, pandas, matplotlib, scipy (đã có trong requirements.txt).
-Fig 03 (dòng near-duplicate) cần thêm scikit-learn và data/vsfc_sent/{train,test}.csv;
-nếu không có thì dòng đó tự động bị bỏ qua.
+Dependencies: numpy, pandas, matplotlib, scipy (already in requirements.txt).
+Fig 03 (near-duplicate row) additionally needs scikit-learn and data/vsfc_sent/{train,test}.csv;
+if they are missing, that row is skipped automatically.
 """
 import argparse
 import glob
@@ -33,7 +33,7 @@ from scipy import stats
 from scipy.optimize import minimize_scalar
 
 # ----------------------------------------------------------------------------
-# Cấu hình chung
+# Common configuration
 # ----------------------------------------------------------------------------
 RANKS = [1, 4, 8, 16, 32]
 DELTA_F1 = 0.01
@@ -42,7 +42,7 @@ COLLAPSE_F1 = 0.25
 N_BOOT = 1000
 RNG_SEED = 42
 
-C = {  # bảng màu Okabe-Ito, an toàn cho người mù màu
+C = {  # Okabe-Ito palette, colorblind-safe
     "blue": "#0072B2", "orange": "#E69F00", "green": "#009E73", "red": "#D55E00",
     "purple": "#CC79A7", "sky": "#56B4E9", "grey": "#7F7F7F", "black": "#000000",
 }
@@ -61,7 +61,7 @@ MANIFEST = {}
 
 
 # ----------------------------------------------------------------------------
-# Tiện ích dữ liệu
+# Data utilities
 # ----------------------------------------------------------------------------
 class Ctx:
     def __init__(self, root, outdir, formats, use_logits):
@@ -104,8 +104,8 @@ def mean_ci(x, level=0.95):
 
 
 def total_effect(df, y, level=0.90):
-    """Tổng hiệu ứng rank 1->32 (5 x độ dốc theo log2 rank), có hiệu ứng cố định theo seed.
-    Trả về (ước lượng, cận dưới, cận trên) theo CI `level`."""
+    """Total rank 1->32 effect (5 x slope along log2 rank), with seed fixed effects.
+    Returns (estimate, lower bound, upper bound) for the CI at `level`."""
     d = df.copy()
     X = pd.get_dummies(d["seed"], drop_first=True).astype(float)
     X.insert(0, "c", 1.0)
@@ -135,13 +135,13 @@ def style_rank_axis(ax, lrs=None):
 
 
 def panel_label(ax, s):
-    # Đẩy nhãn cao hơn tiêu đề (y=1.1) và lùi sâu sang trái (x=-0.15) để không bao giờ đè
+    # Push the label above the title (y=1.1) and far to the left (x=-0.15) so it never overlaps
     ax.text(-0.15, 1.1, s, transform=ax.transAxes, fontsize=12, fontweight="bold", ha="right", va="bottom")
 
 
 # ----- logits ---------------------------------------------------------------
 def load_logits(ctx, epochs=6):
-    """Trả về (gold, {rank: [(seed, eval_logits, cal_logits, cal_gold), ...]})."""
+    """Returns (gold, {rank: [(seed, eval_logits, cal_logits, cal_gold), ...]})."""
     pat = ctx.p("results", "global", "logits", f"R1__s*__global__L-1__r*__e{epochs}__*.npz")
     files = sorted(glob.glob(pat))
     if not files:
@@ -189,7 +189,7 @@ def fit_temperature(cal_logits, cal_gold):
 
 
 def macro_f1_batch(P, y, idx):
-    """P: (S, N) nhãn dự đoán của S seed. Trả về Macro-F1 mỗi seed trên chỉ số idx."""
+    """P: (S, N) predicted labels of S seeds. Returns the Macro-F1 of each seed on the index set idx."""
     yy, pp = y[idx], P[:, idx]
     f = []
     for c in range(3):
@@ -216,7 +216,7 @@ def preds_by_rank(lg):
 
 
 def boot_total_effect(P, y, pool, n_boot=N_BOOT, seed=RNG_SEED):
-    """Bootstrap ghép cặp trên mẫu test: tổng hiệu ứng rank 1->32 trên Macro-F1."""
+    """Paired bootstrap over test samples: total rank 1->32 effect on Macro-F1."""
     rng = np.random.default_rng(seed)
     ranks = sorted(P)
     x = np.log2(ranks)
@@ -249,7 +249,7 @@ def near_dup_indices(ctx, thr=0.95):
 
 
 # ----------------------------------------------------------------------------
-# FIG 01 - Sơ đồ thiết kế nghiên cứu
+# FIG 01 - Study design diagram
 # ----------------------------------------------------------------------------
 def fig01_design(ctx):
     n_tune = len(ctx.csv("results", "tuning", "tuning_full.csv"))
@@ -304,7 +304,7 @@ def fig01_design(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 02 - Kết quả chính R1: F1 và NLL theo rank
+# FIG 02 - Main R1 results: F1 and NLL by rank
 # ----------------------------------------------------------------------------
 def fig02_main(ctx):
     d = ctx.csv("results", "global", "global_merged.csv")
@@ -326,7 +326,7 @@ def fig02_main(ctx):
         style_rank_axis(ax, lrs)
         ax.set_ylabel(ttl)
         ax.set_title(ttl + " vs rank (R1, 16 seeds)")
-    # băng δ quanh trung bình rank 1 ở 6 epoch cho F1
+    # δ band around the rank-1 mean at 6 epochs for F1
     m1 = d[(d.epochs == 6) & (d["rank"] == 1)].macro_f1.mean()
     axes[0].axhspan(m1 - DELTA_F1, m1 + DELTA_F1, color=C["green"], alpha=0.10, lw=0)
     axes[0].text(1.05, m1 + DELTA_F1 - 0.0015, "±δ (0.01) around rank-1, 6 ep", fontsize=7, color=C["green"], va="top")
@@ -338,7 +338,7 @@ def fig02_main(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 03 - Forest plot kiểm định tương đương
+# FIG 03 - Equivalence-test forest plot
 # ----------------------------------------------------------------------------
 def fig03_forest(ctx):
     r1 = ctx.csv("results", "global", "global_merged.csv")
@@ -364,7 +364,7 @@ def fig03_forest(ctx):
                 clean = np.array([i for i in range(len(gold)) if i not in dup])
                 est, (lo, hi) = boot_total_effect(P, gold, clean)
                 rows_f1.append((f"R1 · bootstrap, near-dup removed (n={len(clean)})", est, lo, hi, C["red"]))
-            # NLL bootstrap không cần: NLL dùng CI theo seed
+            # NLL bootstrap not needed: NLL uses the seed-based CI
             src.append("results/global/logits/*.npz")
     e, lo, hi = total_effect(b1, "macro_f1")
     rows_f1.append(("B1 PhoBERT · LR tuned", e, lo, hi, C["purple"]))
@@ -396,7 +396,7 @@ def fig03_forest(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 04 - Địa hình LR và hiện tượng sập
+# FIG 04 - LR landscape and collapse
 # ----------------------------------------------------------------------------
 def fig04_lr_landscape(ctx):
     t = ctx.csv("results", "tuning", "tuning_full.csv")
@@ -446,7 +446,7 @@ def fig04_lr_landscape(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 05 - H3 đảo dấu giữa hai nhánh LR
+# FIG 05 - H3 sign reversal between the two LR branches
 # ----------------------------------------------------------------------------
 def _fixed_lr_frame(ctx):
     v1 = ctx.csv("results", "v1_fixed_lr", "V1_merged.csv")
@@ -506,12 +506,12 @@ def fig05_h3_reversal(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 06 - Hiệu chuẩn: reliability, NLL và ECE trước/sau temperature scaling
+# FIG 06 - Calibration: reliability, NLL and ECE before/after temperature scaling
 # ----------------------------------------------------------------------------
 def fig06_calibration(ctx):
     gold, lg = load_logits(ctx, 6)
     if gold is None:
-        raise RuntimeError("không tìm thấy logits")
+        raise RuntimeError("logits not found")
     csv = ctx.csv("results", "global", "global_merged.csv")
     csv = csv[csv.epochs == 6]
     stat = {r: {"nll": [], "nll_ts": [], "ece": [], "ece_ts": [], "T": []} for r in RANKS}
@@ -528,7 +528,7 @@ def fig06_calibration(ctx):
             if len(row):
                 mism.append(abs(row.nll.iloc[0] - stat[r]["nll"][-1]))
     if mism and max(mism) > 1e-3:
-        print(f"  [warn] NLL tính lại từ logits lệch CSV tối đa {max(mism):.4f}")
+        print(f"  [warn] NLL recomputed from logits deviates from the CSV by at most {max(mism):.4f}")
 
     fig, axes = plt.subplots(1, 3, figsize=(7.8, 2.9))
     # (a) reliability
@@ -566,11 +566,11 @@ def fig06_calibration(ctx):
     for a, s in zip(axes, "abc"):
         panel_label(a, s)
     fig.tight_layout()
-    ctx.save(fig, "fig06_calibration", ["results/global/logits/*.npz (eval và cal)", "global_merged.csv"])
+    ctx.save(fig, "fig06_calibration", ["results/global/logits/*.npz (eval and cal)", "global_merged.csv"])
 
 
 # ----------------------------------------------------------------------------
-# FIG 07 - Độ nhạy α (ghép cặp theo seed)
+# FIG 07 - α sensitivity (paired by seed)
 # ----------------------------------------------------------------------------
 def fig07_alpha(ctx):
     a = pd.concat([ctx.csv("results", "p2_alpha", "alpha_gpu0.csv"), ctx.csv("results", "p2_alpha", "alpha_gpu1.csv")])
@@ -613,7 +613,7 @@ def fig07_alpha(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 08 - Phụ thuộc mô hình: Δ so với rank 1 cho ba thiết lập
+# FIG 08 - Model dependence: Δ vs rank 1 for three settings
 # ----------------------------------------------------------------------------
 def fig08_model_dependence(ctx):
     r1 = ctx.csv("results", "global", "global_merged.csv")
@@ -648,12 +648,12 @@ def fig08_model_dependence(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 09 - F1 từng lớp với CI bootstrap trên mẫu test
+# FIG 09 - Per-class F1 with bootstrap CI over test samples
 # ----------------------------------------------------------------------------
 def fig09_per_class(ctx):
     gold, lg = load_logits(ctx, 6)
     if gold is None:
-        raise RuntimeError("không tìm thấy logits")
+        raise RuntimeError("logits not found")
     P = preds_by_rank(lg)
     n = len(gold)
     support = np.bincount(gold, minlength=3)
@@ -684,7 +684,7 @@ def fig09_per_class(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 10 - Ổn định số học: fp16 so với fp32 (ghép cặp theo seed)
+# FIG 10 - Numerical stability: fp16 vs fp32 (paired by seed)
 # ----------------------------------------------------------------------------
 def fig10_fp32(ctx):
     t = ctx.csv("results", "tuning", "tuning_full.csv")
@@ -717,7 +717,7 @@ def fig10_fp32(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 11 - Mốc tham chiếu: head-only, full FT, LoRA, AdaLoRA
+# FIG 11 - Reference baselines: head-only, full FT, LoRA, AdaLoRA
 # ----------------------------------------------------------------------------
 def fig11_baselines(ctx):
     head = ctx.csv("results", "reference", "head.csv")
@@ -750,12 +750,12 @@ def fig11_baselines(ctx):
 
 
 # ----------------------------------------------------------------------------
-# FIG 12 - AdaLoRA: rank cuối theo lớp và loại module
+# FIG 12 - AdaLoRA: final rank by layer and module type
 # ----------------------------------------------------------------------------
 def fig12_adalora_ranks(ctx):
     files = sorted(glob.glob(ctx.p("results", "adalora", "adalora_rank", "*.json")))
     if not files:
-        raise RuntimeError("không có adalora_rank/*.json")
+        raise RuntimeError("no adalora_rank/*.json")
     order = ["query", "key", "value", "attn.out", "ffn.in", "ffn.out"]
 
     def kind(name):
@@ -822,11 +822,11 @@ FIGS = {
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", default=".", help="thư mục gốc repo (chứa results/)")
-    ap.add_argument("--outdir", default=None, help="thư mục đầu ra (mặc định <root>/figures)")
-    ap.add_argument("--only", nargs="*", help="ví dụ: fig03 fig05")
+    ap.add_argument("--root", default=".", help="repo root (containing results/)")
+    ap.add_argument("--outdir", default=None, help="output directory (default <root>/figures)")
+    ap.add_argument("--only", nargs="*", help="e.g.: fig03 fig05")
     ap.add_argument("--formats", nargs="*", default=["png", "pdf"])
-    ap.add_argument("--no-logits", action="store_true", help="bỏ các hình cần logits (.npz)")
+    ap.add_argument("--no-logits", action="store_true", help="skip figures that need logits (.npz)")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
     ctx = Ctx(root, a.outdir or os.path.join(root, "figures"), a.formats, not a.no_logits)
@@ -835,22 +835,22 @@ def main():
     for key in todo:
         key = key[:5]
         if key not in FIGS:
-            print(f"bỏ qua tên không hợp lệ: {key}")
+            print(f"skipping invalid name: {key}")
             continue
         fn, needs_logits = FIGS[key]
         if needs_logits and not ctx.use_logits:
-            print(f"  [skip] {key} (cần logits)")
+            print(f"  [skip] {key} (needs logits)")
             continue
         try:
             fn(ctx)
-        except Exception as e:  # tiếp tục các hình khác
+        except Exception as e:  # continue with the other figures
             failed.append((key, repr(e)))
             print(f"  [FAIL] {key}: {e!r}")
     if MANIFEST:
         with open(os.path.join(ctx.outdir, "manifest.json"), "w", encoding="utf-8") as f:
             json.dump(MANIFEST, f, indent=2, ensure_ascii=False)
     if failed:
-        print("\nLỗi:", *[f"{k}: {m}" for k, m in failed], sep="\n  ")
+        print("\nError:", *[f"{k}: {m}" for k, m in failed], sep="\n  ")
         sys.exit(1)
 
 

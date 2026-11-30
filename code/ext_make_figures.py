@@ -1,8 +1,8 @@
-"""ext_make_figures.py - 3 hình cho phần mở rộng EXT-1 (cùng phong cách make_figures.py: PNG + PDF).
+"""ext_make_figures.py - 3 figures for the EXT-1 extension (same style as make_figures.py: PNG + PDF).
 
-  fig13_two_model_f1_vs_rank : Macro-F1 by rank, hai mô hình, trung bình +- 95% CI over seeds (nhánh LR by rank)
-  fig14_interaction_forest   : effect rank 1->32 của từng mô hình và hiệu (interaction), CI seed và CI bootstrap hai tầng
-  fig15_phobert_lr_landscape : F1 calibration vs (rank, LR) của vòng tune, đánh dấu LR selected và lượt collapse
+  fig13_two_model_f1_vs_rank : Macro-F1 by rank, two models, mean +- 95% CI over seeds (per-rank LR branch)
+  fig14_interaction_forest   : rank 1->32 effect of each model and the difference (interaction), seed CI and two-level bootstrap CI
+  fig15_phobert_lr_landscape : calibration F1 vs (rank, LR) of the tuning round, marking the selected LR and collapsed runs
 
   python code/ext_make_figures.py --csv_p ... --lr_map_p ... --csv_x ... --lr_map_x ... \
       --tune_p results/ext/phobert/tune_all.csv --decision_p results/ext/phobert/tuning_decision.json \
@@ -53,7 +53,7 @@ def fig13(a):
 
 def fig14(a):
     if not a.confirmatory or not os.path.exists(a.confirmatory):
-        print("bỏ qua fig14: thiếu --confirmatory"); return
+        print("skipping fig14: missing --confirmatory"); return
     c = json.load(open(a.confirmatory, encoding="utf-8"))
     e1 = c["E1"]
     def ci(mean, sd, n):
@@ -72,7 +72,7 @@ def fig14(a):
         ax.plot([est], [y], "o", color=col, ms=7)
         if lab.startswith("Interaction") and boot:
             ax.plot(boot["two_level"]["ci95_delta"], [y - .22, y - .22], color="#7f8c8d", lw=2.2,
-                    label="CI 95% bootstrap hai tầng (test + seed)")
+                    label="95% CI, two-level bootstrap (test + seed)")
     ax.axvline(0, color="grey", ls="--", lw=1)
     ax.set_yticks([2, 1, 0]); ax.set_yticklabels([r[0] for r in rows]); ax.set_ylim(-0.6, 2.5)
     ax.set_xlabel("Total effect of rank 1→32 on Macro-F1"); ax.set_title("Model Dependence: Rank Effect and Interaction")
@@ -85,7 +85,7 @@ def fig14(a):
 
 def fig15(a):
     if not a.tune_p:
-        print("bỏ qua fig15: thiếu --tune_p"); return
+        print("skipping fig15: missing --tune_p"); return
     t = read_csv(a.tune_p)
     t = t[t["config"] == "global"] if "config" in t.columns else t
     piv = t.groupby(["rank", "lr"])["macro_f1"].mean().unstack("lr").sort_index()

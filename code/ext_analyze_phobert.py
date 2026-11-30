@@ -1,13 +1,13 @@
-"""ext_analyze_phobert.py - phân tích mô tả + độ bền cho PhoBERT (5 rank x 16 seed x 6 epoch).
+"""ext_analyze_phobert.py - descriptive + robustness analysis for PhoBERT (5 ranks x 16 seeds x 6 epochs).
 
-Không nằm trong họ xác nhận (họ xác nhận E1-E3 ở code/ext_confirmatory.py). Script này tạo:
-  A. Bảng theo rank: Macro-F1, SD, F1 lớp neutral, NLL, số seed, tỉ lệ lượt sập.
-  B. Ước lượng kiểu H1/H2 cho riêng PhoBERT: tổng hiệu ứng rank 1->32, TOST delta 0,01 và 0,02, NLL.
-  C. Kiểm lệch tuyến tính (log2(rank) tuyến tính so với rank dạng phân loại) và "rank bão hòa".
-  D. Độ nhạy theo số seed: 8 seed đầu (như B1 cũ) so với đủ 16 seed.
-  E. Nhánh độ bền: LR theo rank (chính) | LR cố định 2e-4 | LR tốt nhì | bản đồ LR cũ của V4.
+Not part of the confirmatory family (the E1-E3 confirmatory family is in code/ext_confirmatory.py). This script produces:
+  A. Table by rank: Macro-F1, SD, neutral-class F1, NLL, number of seeds, crash rate.
+  B. H1/H2-style estimates for PhoBERT alone: total rank 1->32 effect, TOST delta 0.01 and 0.02, NLL.
+  C. Nonlinearity check (linear log2(rank) vs categorical rank) and "rank saturation".
+  D. Sensitivity to number of seeds: first 8 seeds (as in the old B1) vs all 16 seeds.
+  E. Robustness branches: per-rank LR (main) | fixed LR 2e-4 | second-best LR | the old V4 LR map.
 
-Ví dụ:
+Example:
   python code/ext_analyze_phobert.py results/ext/phobert/B1_ext_merged.csv \
       --lr_map results/ext/phobert/phobert_lr_map_v2.json \
       --decision results/ext/phobert/tuning_decision.json \
@@ -44,7 +44,7 @@ def table_by_rank(d):
 
 
 def estimate(d, ranks, deltas=(0.01, 0.02)):
-    """Tổng hiệu ứng rank (độ dốc x khoảng log2) cho F1 và NLL, TOST và kiểm định NLL tăng."""
+    """Total rank effect (slope x log2 span) for F1 and NLL, TOST and the test that NLL increases."""
     out = {}
     f, drop = per_seed_effects(d, "macro_f1", ranks)
     n, _ = per_seed_effects(d, "nll", ranks)
@@ -81,7 +81,7 @@ def nonlinearity(d, ranks):
 
 
 def saturation(t, tol=0.005):
-    """Rank nhỏ nhất mà F1 trung bình nằm trong `tol` của F1 trung bình lớn nhất (mô tả, không phải kiểm định)."""
+    """Smallest rank whose mean F1 is within `tol` of the largest mean F1 (descriptive, not a test)."""
     best = t["f1_mean"].max()
     for r, row in t.iterrows():
         if best - row["f1_mean"] <= tol:
@@ -94,11 +94,11 @@ def main():
     ap.add_argument("csv")
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--ranks", type=int, nargs="*", default=[1, 4, 8, 16, 32])
-    ap.add_argument("--lr_map", required=True, help="LR map v2 (nhánh chính)")
-    ap.add_argument("--decision", default=None, help="tuning_decision.json (để lấy LR tốt nhì)")
-    ap.add_argument("--legacy_lr_map", default=None, help="phobert_lr_map.json của V4 (kiểm tra độ nhạy)")
+    ap.add_argument("--lr_map", required=True, help="LR map v2 (main branch)")
+    ap.add_argument("--decision", default=None, help="tuning_decision.json (to get the second-best LR)")
+    ap.add_argument("--legacy_lr_map", default=None, help="phobert_lr_map.json from V4 (sensitivity check)")
     ap.add_argument("--fixed_lr", type=float, default=2e-4)
-    ap.add_argument("--first_seeds", type=int, default=8, help="số seed đầu cho độ nhạy 8 vs 16")
+    ap.add_argument("--first_seeds", type=int, default=8, help="number of first seeds for the 8 vs 16 sensitivity")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -108,49 +108,49 @@ def main():
     main_d = select_branch(df, lr_map)
     out = dict(csv=a.csv, ranks=a.ranks, epochs=a.epochs, lr_map=lr_map)
 
-    print(f"\n=== A. Nhánh chính (LR theo rank) | {main_d['seed'].nunique()} seed ===")
+    print(f"\n=== A. Main branch (per-rank LR) | {main_d['seed'].nunique()} seeds ===")
     tab = table_by_rank(main_d)
     print(tab.to_string())
     out["table_main"] = tab.reset_index().to_dict(orient="records")
 
-    print("\n=== B. Ước lượng cho PhoBERT (kiểu H1/H2) ===")
+    print("\n=== B. Estimates for PhoBERT (H1/H2 style) ===")
     est = estimate(main_d, a.ranks)
     out["estimate_main"] = est
     if "f1_total" in est:
         f = est["f1_total"]
-        print(f"F1 tổng rank {min(a.ranks)}->{max(a.ranks)}: {f['est']:+.4f} CI95 [{f['ci95'][0]:+.4f},{f['ci95'][1]:+.4f}]")
+        print(f"Total F1 rank {min(a.ranks)}->{max(a.ranks)}: {f['est']:+.4f} CI95 [{f['ci95'][0]:+.4f},{f['ci95'][1]:+.4f}]")
         for dl in (0.01, 0.02):
             t = est[f"tost_delta_{dl:g}"]
             print(f"  TOST delta={dl:g}: p={t['p']:.4f} CI90 [{t['ci90'][0]:+.4f},{t['ci90'][1]:+.4f}] -> "
-                  f"{'tương đương' if t['equivalent'] else 'KHÔNG chứng minh tương đương'}")
+                  f"{'equivalent' if t['equivalent'] else 'equivalence NOT shown'}")
         n = est["nll_total"]
-        print(f"NLL tổng: {n['est']:+.4f} CI95 [{n['ci95'][0]:+.4f},{n['ci95'][1]:+.4f}] p(tăng)={n['p_increase']:.4f}")
+        print(f"Total NLL: {n['est']:+.4f} CI95 [{n['ci95'][0]:+.4f},{n['ci95'][1]:+.4f}] p(increase)={n['p_increase']:.4f}")
 
-    print("\n=== C. Lệch tuyến tính và bão hòa ===")
+    print("\n=== C. Nonlinearity and saturation ===")
     if len(a.ranks) >= 3 and main_d["seed"].nunique() >= 3:
         nl = nonlinearity(main_d, a.ranks)
         sat = saturation(tab)
         out["nonlinearity"], out["saturation_rank_tol_0.005"] = nl, sat
-        print(f"F-test log2(rank) tuyến tính vs phân loại: F={nl['F']:.3f} (df {nl['df_num']}) p={nl['p']:.4f}")
-        print(f"Rank nhỏ nhất đạt trong 0,005 của F1 lớn nhất: {sat}")
+        print(f"F-test linear log2(rank) vs categorical: F={nl['F']:.3f} (df {nl['df_num']}) p={nl['p']:.4f}")
+        print(f"Smallest rank within 0.005 of the largest F1: {sat}")
 
-    print(f"\n=== D. Độ nhạy theo số seed ({a.first_seeds} vs tất cả) ===")
+    print(f"\n=== D. Sensitivity to number of seeds ({a.first_seeds} vs all) ===")
     seeds = sorted(main_d["seed"].unique())
     if len(seeds) > a.first_seeds:
         sub = main_d[main_d["seed"].isin(seeds[:a.first_seeds])]
-        fresh = main_d[main_d["seed"].isin(seeds[a.first_seeds:])]   # seed mới (308-315): chưa từng xuất hiện trong B1 cũ
-        for tag, d in ((f"{a.first_seeds} seed đầu", sub), (f"{len(seeds) - a.first_seeds} seed mới", fresh),
-                       (f"{len(seeds)} seed", main_d)):
+        fresh = main_d[main_d["seed"].isin(seeds[a.first_seeds:])]   # new seeds (308-315): never appeared in the old B1
+        for tag, d in ((f"first {a.first_seeds} seeds", sub), (f"{len(seeds) - a.first_seeds} new seeds", fresh),
+                       (f"{len(seeds)} seeds", main_d)):
             e = estimate(d, a.ranks)
             if "f1_total" in e:
                 f = e["f1_total"]
-                print(f"{tag}: F1 tổng {f['est']:+.4f} CI95 [{f['ci95'][0]:+.4f},{f['ci95'][1]:+.4f}] "
-                      f"| TOST 0,01 p={e['tost_delta_0.01']['p']:.4f}")
+                print(f"{tag}: total F1 {f['est']:+.4f} CI95 [{f['ci95'][0]:+.4f},{f['ci95'][1]:+.4f}] "
+                      f"| TOST 0.01 p={e['tost_delta_0.01']['p']:.4f}")
                 out[f"seed_sensitivity_{tag}"] = e
     else:
-        print("Chưa đủ seed để so sánh.")
+        print("Not enough seeds to compare.")
 
-    print("\n=== E. Các nhánh độ bền ===")
+    print("\n=== E. Robustness branches ===")
     branches = {"fixed_lr": select_fixed_lr(df, a.fixed_lr)}
     if a.decision and os.path.exists(a.decision):
         sb = load_second_best(a.decision)
@@ -161,18 +161,18 @@ def main():
     for name, d in branches.items():
         have = sorted(int(x) for x in d["rank"].unique())
         if len(have) < 3 or d["seed"].nunique() < 3:
-            print(f"{name}: chưa đủ dữ liệu (rank có: {have}, seed: {d['seed'].nunique()})")
+            print(f"{name}: not enough data (ranks present: {have}, seeds: {d['seed'].nunique()})")
             continue
         e = estimate(d, have)
         out[f"branch_{name}"] = dict(ranks=have, **e)
         f = e["f1_total"]
-        print(f"{name}: rank {have}, {e['n_seeds_used']} seed, F1 tổng {f['est']:+.4f} "
+        print(f"{name}: rank {have}, {e['n_seeds_used']} seeds, total F1 {f['est']:+.4f} "
               f"CI95 [{f['ci95'][0]:+.4f},{f['ci95'][1]:+.4f}]")
 
     if a.out:
         os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
         json.dump(out, open(a.out, "w", encoding="utf-8"), indent=1, default=float)
-        print(f"\nĐã lưu {a.out}")
+        print(f"\nSaved {a.out}")
 
 
 if __name__ == "__main__":

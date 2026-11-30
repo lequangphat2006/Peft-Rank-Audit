@@ -1,12 +1,12 @@
-# Xem trước (PREVIEW) — KHÔNG phải kết quả xác nhận
+# Preview — NOT confirmatory results
 
-Các file ở đây được tạo bằng cách chạy các script `code/ext_*.py` trên **dữ liệu cũ đã có sẵn** (PhoBERT B1/V4: 4 rank × 8 seed, LR map cũ; XLM-R R1: 16 seed) để (1) kiểm thử đường ống phân tích và (2) cho biết cỡ hiệu ứng có thể mong đợi. Không dùng làm bằng chứng xác nhận (xem `docs/analysis_plan_v2.1_extension.md` mục 10).
+The files here were produced by running the `code/ext_*.py` scripts on the **existing old data** (PhoBERT B1/V4: 4 ranks × 8 seeds, old LR map; XLM-R R1: 16 seeds) in order to (1) test the analysis pipeline and (2) show the effect size that can be expected. Do not use them as confirmatory evidence (see `docs/analysis_plan_v2.1_extension.md` section 10).
 
-| File | Nội dung |
+| File | Contents |
 |---|---|
-| `preview_confirmatory_legacy.txt/.json` | E1–E3 trên dữ liệu cũ (4 rank, không có bootstrap vì repo không chứa logits PhoBERT) |
-| `preview_analysis_phobert_legacy.txt/.json` | Bảng theo rank, TOST, lệch tuyến tính, độ nhạy seed của PhoBERT cũ |
-| `preview_calibration_xlmr.txt/.json` | Temperature scaling + ECE cho XLM-R R1 (chạy được vì có logits) |
-| `selfcheck_bootstrap_xlmr_split.txt` | Kiểm tra bootstrap hai tầng trên logits thật: chia 16 seed XLM-R thành hai nửa → Delta kỳ vọng ≈ 0 và CI chứa 0 |
-| `validate_lr_rule_on_xlmr.txt` | `ext_lr_rule.py` tái tạo đúng 5/5 LR đã đăng ký của XLM-R từ bảng tune gốc |
-| `fig13/14/15_*.png/pdf` | Hình mẫu (4 rank, dữ liệu cũ) |
+| `preview_confirmatory_legacy.txt/.json` | E1–E3 on the old data (4 ranks, no bootstrap because the repo does not contain PhoBERT logits) |
+| `preview_analysis_phobert_legacy.txt/.json` | Table by rank, TOST, nonlinearity, seed sensitivity for the old PhoBERT |
+| `preview_calibration_xlmr.txt/.json` | Temperature scaling + ECE for XLM-R R1 (possible because logits exist) |
+| `selfcheck_bootstrap_xlmr_split.txt` | Two-level bootstrap check on real logits: split the 16 XLM-R seeds into two halves → expected Delta ≈ 0 and the CI contains 0 |
+| `validate_lr_rule_on_xlmr.txt` | `ext_lr_rule.py` reproduces exactly 5/5 of the registered XLM-R LRs from the original tuning table |
+| `fig13/14/15_*.png/pdf` | Sample figures (4 ranks, old data) |

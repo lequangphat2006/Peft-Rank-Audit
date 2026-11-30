@@ -1,8 +1,8 @@
-"""ext_alpha.py - độ nhạy hệ số α (α = 2r so với α cố định = 16) cho CẢ HAI mô hình.
+"""ext_alpha.py - sensitivity to the α coefficient (α = 2r vs fixed α = 16) for BOTH models.
 
-Gợi ý hiện có (3 seed, chỉ XLM-R): phần NLL tăng theo rank liên quan đến α = 2r. EXT-1 kiểm lại với 8 seed,
-rank {1, 8, 32}, LR cố định 2e-4, cho cả PhoBERT và XLM-R. Mỗi seed -> tổng hiệu ứng rank (1->32) cho NLL và F1
-dưới từng chế độ α; so sánh ghép cặp theo seed: (fixed:16) - (2r). THĂM DÒ, không thuộc họ Holm.
+Existing hint (3 seeds, XLM-R only): the NLL increase with rank is related to α = 2r. EXT-1 re-tests with 8 seeds,
+ranks {1, 8, 32}, fixed LR 2e-4, for both PhoBERT and XLM-R. Each seed -> total rank effect (1->32) for NLL and F1
+under each α regime; paired comparison by seed: (fixed:16) - (2r). EXPLORATORY, not in the Holm family.
 
   python code/ext_alpha.py --csv_p results/ext/phobert/B1X_merged.csv results/ext/phobert/ALPHA_P_gpu*.csv \
                            --csv_x results/posthoc/V1b_merged.csv results/ext/xlmr/V1b_ext_gpu*.csv results/ext/xlmr/ALPHA_X_gpu*.csv
@@ -61,7 +61,7 @@ def main():
                 if k.startswith("paired"):
                     print(f"{k}: {v['est']:+.4f} CI95 [{v['ci95'][0]:+.4f},{v['ci95'][1]:+.4f}] n={v['n']} p={v['p']:.3g}")
                 else:
-                    print(f"alpha={k}: {v['n_seeds']} seed, tổng hiệu ứng rank: F1 {v['f1_total']:+.4f}, NLL {v['nll_total']:+.4f}")
+                    print(f"alpha={k}: {v['n_seeds']} seeds, total rank effect: F1 {v['f1_total']:+.4f}, NLL {v['nll_total']:+.4f}")
     if a.out:
         os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
         json.dump(res, open(a.out, "w", encoding="utf-8"), indent=1, default=float)

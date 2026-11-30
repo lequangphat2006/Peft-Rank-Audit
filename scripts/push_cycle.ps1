@@ -1,4 +1,4 @@
-﻿# Push cycle lên GitHub
+﻿# Push cycle to GitHub
 # Usage: .\scripts\push_cycle.ps1 <session> <cycle>
 $SESSION = $args[0]
 $CYCLE = $args[1]

@@ -1,8 +1,8 @@
-"""analyze_tost_b1.py - TOST + ước lượng hiệu ứng rank cho PhoBERT (B1).
+"""analyze_tost_b1.py - TOST + rank-effect estimation for PhoBERT (B1).
 
-README đã nhắc tới script này nhưng bản nộp trước không có file; đây là bản mỏng gọi `ext_analyze_phobert.py`.
-Mặc định phân tích B1 cũ (4 rank, 8 seed). Sau EXT-1, truyền CSV mới:
-  python code/analyze_tost_b1.py                                     # B1 cũ (kết quả đã công bố trong README)
+The README mentioned this script, but the previous submission did not include the file; this is a thin wrapper that calls `ext_analyze_phobert.py`.
+By default it analyzes the legacy B1 (4 ranks, 8 seeds). After EXT-1, pass the new CSV:
+  python code/analyze_tost_b1.py                                     # legacy B1 (results already published in the README)
   python code/analyze_tost_b1.py results/ext/phobert/B1X_merged.csv results/ext/phobert/phobert_lr_map_v2.json
 """
 import os

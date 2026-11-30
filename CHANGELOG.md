@@ -1,135 +1,142 @@
-# Changelog
+﻿# Changelog
 
-## 2026-11-29 — Khoảng two-level cho H1 trên tập 1.539 mẫu
+## 2026-11-29 - English translation of the repository
 
-- Thêm `code/analyze_h1_two_level.py` và `results/analysis/h1_two_level_1539.txt`. CI 90% two-level của tổng hiệu ứng rank 1→32: [−0,0139; +0,0070] (1.599 mẫu), [−0,0147; +0,0070] (1.539 mẫu).
-- Sửa khoảng [−0,013; +0,006] ở README, docs và bản thảo thành [−0,014; +0,007] (1.599) và [−0,015; +0,007] (1.539). Số cũ không tái lập được (script gốc không có trong repo). Kết luận không đổi: tương đương chưa được xác lập khi tính nhiễu do mẫu test.
-- Thêm `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`; `docs/analysis_plan_v2.3.1_amendment_Nov2026.md` giữ nguyên để khớp bản trên OSF.
-- `docs/calibration-and-fixes.md` là nhật ký rà soát cũ, giữ nguyên.
+- Documentation, code comments and console messages translated to English; computations and results are unchanged.
+- Pre-registered documents stay in the original Vietnamese in docs/, with English translations in docs/en/.
+- JSON keys seed_sensitivity_* written by code/ext_analyze_phobert.py now carry English labels (e.g. "first 4 seeds"); results/ext/preview/preview_analysis_phobert_legacy.json updated to match.
+- Fixed a docstring typo in scripts/merge_results.py that made the file unparseable.
 
+## 2026-11-29 — Two-level interval for H1 on the 1,539-sample set
 
-## 2026-10-26 — Cycle 5 (Chuẩn bị phần mở rộng EXT-1 theo đề xuất của giảng viên)
-
-### Thêm (chưa chạy thực nghiệm GPU nào; chỉ chuẩn bị, kiểm thử và công bố giao thức)
-- **Giao thức:** `docs/analysis_plan_v2.1_extension.md` (đăng ký họ xác nhận E1–E3, nhánh độ bền, quy tắc kết luận), `docs/ext_design_parity.md`, `docs/ext_runbook.md`, `docs/ext_osf_amendment.md`. Mục 9 của `analysis_plan_v2.0.md` có thêm một dòng tham chiếu; v2.0 không bị sửa.
-- **Mã:** `code/ext_common.py`, `ext_preflight.py`, `ext_lr_rule.py`, `ext_merge.py`, `ext_analyze_phobert.py`, `ext_confirmatory.py`, `ext_calibration.py`, `ext_deltaw.py`, `ext_alpha.py`, `ext_make_figures.py`, `analyze_tost_b1.py` (README đã nhắc nhưng bản trước không có file), `test_ext_analysis.py` (14 kiểm thử).
-- **Vận hành:** `scripts/run_ext_phobert.sh` (các giai đoạn tune → quy tắc LR → chạy chính → độ bền → phân tích).
-- **Xem trước:** `results/ext/preview/` (chỉ dùng dữ liệu cũ, không phải kết quả xác nhận).
-
-### Phát hiện khi rà soát (cần xử lý trước khi chạy)
-- `results/v4_phobert/phobert_lr_map.json` **thiếu rank 8** → `run_pilot.py` bỏ qua rank 8 mà không báo lỗi.
-- Lưới LR PhoBERT cũ {1e-4, 2e-4, 5e-4} khác XLM-R; rank 32 chọn 1e-4 ở biên dưới; seed tune cũ (300–302) trùng seed chạy chính.
-- Logits và ΔW của B1/V4 không có trong repo → cần chạy lại (cell B1X) để bootstrap ghép cặp và hiệu chuẩn.
-
-### Đính chính (erratum) cho mục Cycle 4 bên dưới
-- Câu "Bằng chứng về sự phụ thuộc của mô hình vào protocol (model-protocol dependence)" quá lời: chỉ có hai mô hình khác nhau đồng thời về tokenizer, tách từ, từ vựng, dữ liệu tiền huấn luyện và kích thước. Diễn đạt đúng: "ảnh hưởng của rank phụ thuộc mô hình" (cần E1).
-- Câu "H3 không bền vững khi cố định LR (dấu tương tác bị đảo ngược)" **mâu thuẫn** với README và kế hoạch phân tích: hai nhánh LR cho tương tác **ngược dấu** (+0,017 và −0,033) và README kết luận "không bền vững theo quy tắc đã đăng ký". Lấy README làm chuẩn.
+- Added `code/analyze_h1_two_level.py` and `results/analysis/h1_two_level_1539.txt`. Two-level 90% CI of the total rank 1→32 effect: [−0.0139, +0.0070] (1,599 samples), [−0.0147, +0.0070] (1,539 samples).
+- Corrected the interval [−0.013, +0.006] in the README, docs and manuscript to [−0.014, +0.007] (1,599) and [−0.015, +0.007] (1,539). The old figures could not be reproduced (the original script is not in the repo). The conclusion is unchanged: equivalence is not established once test-sample noise is included.
+- Added `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`; `docs/analysis_plan_v2.3.1_amendment_Nov2026.md` is left unchanged to match the version on OSF.
+- `docs/calibration-and-fixes.md` is the old review log, left unchanged.
 
 
-## 2026-10-18 — Cycle 4 (Hoàn thành toàn bộ thực nghiệm P1 & P2)
+## 2026-10-26 — Cycle 5 (Preparing the EXT-1 extension as suggested by the instructor)
 
-### Đã hoàn thành
-- **V4 (Tune PhoBERT):** Đã quét lưới LR và chạy lại B1 với 8 seeds. Phát hiện quan trọng: PhoBERT có tương tác rank khác XLM-R trong điều kiện tune LR tự động (F1=0.819) trong khi XLM-R chỉ cần rank 1. Bằng chứng về sự phụ thuộc của mô hình vào protocol (model-protocol dependence).
-- **V6 (Chẩn đoán AdaLoRA):** Tắt orthogonal regularization giúp F1 tăng từ 0.73 lên 0.78, nhưng vẫn thua LoRA Rank 8 (0.834).
-- **V1b, V5b:** Chạy xong 6 epoch với LR cố định và FP32. Kết quả H3 không bền vững khi cố định LR (dấu tương tác bị đảo ngược).
+### Added (no GPU experiments run yet; only preparation, testing and publication of the protocol)
+- **Protocol:** `docs/analysis_plan_v2.1_extension.md` (registers the E1–E3 confirmatory family, robustness branches, decision rule), `docs/ext_design_parity.md`, `docs/ext_runbook.md`, `docs/ext_osf_amendment.md`. Section 9 of `analysis_plan_v2.0.md` gained one reference line; v2.0 itself was not edited.
+- **Code:** `code/ext_common.py`, `ext_preflight.py`, `ext_lr_rule.py`, `ext_merge.py`, `ext_analyze_phobert.py`, `ext_confirmatory.py`, `ext_calibration.py`, `ext_deltaw.py`, `ext_alpha.py`, `ext_make_figures.py`, `analyze_tost_b1.py` (the README mentioned it but the previous version had no file), `test_ext_analysis.py` (14 tests).
+- **Operations:** `scripts/run_ext_phobert.sh` (stages: tune → LR rule → main run → robustness → analysis).
+- **Preview:** `results/ext/preview/` (old data only, not confirmatory results).
 
-### Trạng thái
-- Toàn bộ thực nghiệm (R1, B1, B2, AdaLoRA, V1-V8) đã hoàn tất 100%.
-- Bộ dữ liệu sẵn sàng cho việc viết bản thảo.
+### Findings during review (to handle before running)
+- `results/v4_phobert/phobert_lr_map.json` **is missing rank 8** → `run_pilot.py` skips rank 8 without reporting an error.
+- The old PhoBERT LR grid {1e-4, 2e-4, 5e-4} differs from XLM-R's; rank 32 picked 1e-4 at the lower edge; the old tuning seeds (300–302) overlap the main-run seeds.
+- B1/V4 logits and ΔW are not in the repo → must be re-run (cell B1X) for the paired bootstrap and calibration.
+
+### Erratum for the Cycle 4 entry below
+- The statement "Evidence of the model's dependence on the protocol (model-protocol dependence)" overstates the case: there are only two models that differ simultaneously in tokenizer, word segmentation, vocabulary, pre-training data and size. The correct wording: "the effect of rank depends on the model" (requires E1).
+- The statement "H3 is not robust under a fixed LR (the interaction sign is reversed)" **contradicts** the README and the analysis plan: the two LR branches give interactions of **opposite sign** (+0.017 and −0.033) and the README concludes "not robust under the registered rule". The README is taken as the standard.
+
+
+## 2026-10-18 — Cycle 4 (All P1 & P2 experiments completed)
+
+### Completed
+- **V4 (PhoBERT tuning):** Swept the LR grid and re-ran B1 with 8 seeds. Key finding: PhoBERT has a different rank interaction from XLM-R under automatic LR tuning (F1=0.819) whereas XLM-R only needs rank 1. Evidence of model-protocol dependence.
+- **V6 (AdaLoRA diagnosis):** Turning off orthogonal regularization raised F1 from 0.73 to 0.78, but it still loses to LoRA Rank 8 (0.834).
+- **V1b, V5b:** Finished 6 epochs with fixed LR and FP32. Result: H3 is not robust under a fixed LR (the interaction sign is reversed).
+
+### Status
+- All experiments (R1, B1, B2, AdaLoRA, V1-V8) are 100% complete.
+- The dataset is ready for writing the manuscript.
 
 ## 2026-10-17 — Cycle 3b (Patch `run_pilot.py` cho LR per rank)
 
-### Thay đổi
+### Changes
 
-`code/run_pilot.py` thêm `--lr_map <path>` (JSON `{rank: lr}` hoặc `{rank: {"best_lr": lr}}`). Khi được cung cấp, mỗi rank dùng LR từ map thay vì `--lr`/`--lr_list`. Khi không cung cấp, hành vi cũ giữ nguyên (cross product ranks × lr_list).
+`code/run_pilot.py` adds `--lr_map <path>` (JSON `{rank: lr}` or `{rank: {"best_lr": lr}}`). When provided, each rank uses the LR from the map instead of `--lr`/`--lr_list`. When not provided, the old behavior is kept (cross product of ranks × lr_list).
 
-### Lý do
+### Reason
 
-Phase 1 cần chạy rank {1, 4, 8, 16, 32} với **LR khác nhau theo rank** (từ `tuning_decision.json`). Trước patch, `run_pilot.py` chỉ có `--lr` (1 giá trị) và `--lr_list` (cross product với ranks). Muốn chạy 1 lệnh duy nhất cho cả 5 rank cần thêm `--lr_map`.
+Phase 1 needs to run ranks {1, 4, 8, 16, 32} with a **different LR per rank** (from `tuning_decision.json`). Before the patch, `run_pilot.py` only had `--lr` (one value) and `--lr_list` (cross product with ranks). Running all 5 ranks in a single command requires adding `--lr_map`.
 
-### Vị trí patch
+### Patch location
 
-- Dòng ~386: thêm `ap.add_argument("--lr_map", ...)` sau `--lr_list`.
-- Hàm `build_jobs`: đọc `args.lr_map` (nếu có), gán `lr_map = {int(k): float(v["best_lr"])}`; set `lr_list = [None]` để vòng lặp ngoài chạy 1 lần.
-- Hàm `add()` inner: nếu `lr_map` có → tra `lr_map.get(rank)`; rank không có trong map → skip (không thêm job).
+- Line ~386: add `ap.add_argument("--lr_map", ...)` after `--lr_list`.
+- Function `build_jobs`: read `args.lr_map` (if present), set `lr_map = {int(k): float(v["best_lr"])}`; set `lr_list = [None]` so the outer loop runs once.
+- Inner function `add()`: if `lr_map` is present → look up `lr_map.get(rank)`; a rank not in the map → skip (no job added).
 
 ### Test (local, 2026-10-17)
 
-- `py_compile` pass; `--help` hiển thị `--lr_map`.
-- Test với `_inbox/_test_decision.json` (5 rank từ seed 400): 5 jobs, mỗi rank có LR đúng.
-- Test backward compat (`lr_map=None`): 4 jobs cross product như cũ.
+- `py_compile` passes; `--help` shows `--lr_map`.
+- Test with `_inbox/_test_decision.json` (5 ranks from seed 400): 5 jobs, each rank has the correct LR.
+- Backward-compat test (`lr_map=None`): 4 jobs as the old cross product.
 
-### Ảnh hưởng
+### Impact
 
-- **Không ảnh hưởng** các lệnh tune cũ (không truyền `--lr_map` → hành vi giữ nguyên).
-- **Không ảnh hưởng** seed 400 cũ (chạy trước patch, `run_id` không đổi vì `run_pilot.py` không đổi giữa `6ef174b` và commit này ở đoạn tính `run_id`).
-- R1 (seed 200-215) sẽ dùng `--lr_map tuning_decision.json`.
+- **Does not affect** the old tuning commands (no `--lr_map` passed → behavior unchanged).
+- **Does not affect** the old seed 400 (run before the patch; `run_id` is unchanged because `run_pilot.py` did not change between `6ef174b` and this commit in the `run_id` computation).
+- R1 (seeds 200-215) will use `--lr_map tuning_decision.json`.
 
-## 2026-10-17 — Cycle 3 (Chốt trước Phase 1)
+## 2026-10-17 — Cycle 3 (Locked down before Phase 1)
 
-### Kế hoạch phân tích v2.0 — mục 9 (Sai lệch)
+### Analysis plan v2.0 — section 9 (Deviations)
 
-Bốn dòng mới trong `docs/analysis_plan_v2.0.md` mục 9, ghi **trước khi đọc kết quả seed 401–402 và trước R1**:
+Four new lines in `docs/analysis_plan_v2.0.md` section 9, recorded **before reading the seed 401–402 results and before R1**:
 
-1. **Quy tắc mở rộng lưới LR** đúng một bước ngoài biên (5e-5 ở biên dưới, 2e-3 ở biên trên) cho rank có LR chọn (sau quy tắc hòa) chạm biên lưới sau 3 seed tune. Không mở rộng quá một bước.
-2. **Độ nhạy H1**: (i) TOST trực tiếp hiệu số trung bình rank 32 trừ rank 1, δ = 0,01, CI 90%; (ii) kiểm lệch tuyến tính `log2(rank)` so với rank dạng phân loại. H1 đã đăng ký vẫn là phân tích chính.
-3. **Định nghĩa lượt "sập"**: Macro-F1 calibration < 0,25 (dự đoán lớp đa số, F1 ≈ 0,2207). Lượt sập **giữ** trong bảng tuning và tính trung bình chọn LR; báo cáo tỷ lệ sập theo (rank, LR).
-4. **Quy trình ghép shard tuning**: seed 400 chỉ đặt ở `tuning_gpu0.csv`; dedupe theo `run_id`; assert 60 dòng trước khi chạy analyze_tuning.
+1. **LR grid extension rule**: exactly one step beyond the edge (5e-5 at the lower edge, 2e-3 at the upper edge) for a rank whose chosen LR (after the tie rule) touches the grid edge after 3 tuning seeds. No extension beyond one step.
+2. **H1 sensitivity**: (i) a direct TOST on the mean rank 32 minus rank 1 difference, δ = 0.01, 90% CI; (ii) a test of nonlinearity of `log2(rank)` versus categorical rank. The registered H1 remains the primary analysis.
+3. **Definition of a "crashed" run**: calibration Macro-F1 < 0.25 (predicts the majority class, F1 ≈ 0.2207). Crashed runs are **kept** in the tuning table and in the means used to select the LR; the crash rate is reported by (rank, LR).
+4. **Tuning shard-merge procedure**: seed 400 is placed only in `tuning_gpu0.csv`; dedupe by `run_id`; assert 60 rows before running analyze_tuning.
 
-### Sửa lỗi trong kế hoạch sáng 10-17
+### Fixes to the morning plan of 10-17
 
-- Cell 1 trong hướng dẫn cũ copy seed 400 vào cả 2 file → 80 dòng. Sửa: **chỉ gpu0**; merge thêm `drop_duplicates("run_id")` + assert 60.
-- Dòng log kỳ vọng đúng là `<N> jobs in this shard, <X> already done, <Y> to run`, không phải `[run_pilot] skip`.
+- Cell 1 in the old instructions copied seed 400 into both files → 80 rows. Fix: **gpu0 only**; the merge also adds `drop_duplicates("run_id")` + assert 60.
+- The correct expected log line is `<N> jobs in this shard, <X> already done, <Y> to run`, not `[run_pilot] skip`.
 
-### Ghi chú nhất quán giữa các commit
+### Cross-commit consistency note
 
-`run_pilot.py` **không đổi** giữa commit `6ef174b` (chạy seed 400) và `dd8be95` (hiện tại) — kiểm bằng `git diff --stat 6ef174b dd8be95 -- code`. Vì vậy 20 lượt seed 400 cũ và 40 lượt seed 401–402 mới chạy cùng mã huấn luyện. Cột `git` trong CSV hiển thị hai hash khác nhau — đây là metadata, không phải điều kiện không nhất quán.
+`run_pilot.py` is **unchanged** between commit `6ef174b` (ran seed 400) and `dd8be95` (current) — checked with `git diff --stat 6ef174b dd8be95 -- code`. Therefore the 20 old seed 400 runs and the 40 new seed 401–402 runs used the same training code. The `git` column in the CSV shows two different hashes — this is metadata, not an inconsistency.
 
-### Tài liệu mới
+### New documents
 
-- `docs/exploratory_results.md` mục 10.2: bảng lưới LR seed 400 (5 rank × 4 LR), tối ưu chạm biên ở rank 4 (trên), rank 8/16/32 (dưới).
-- `_inbox/kaggle_cells_1017.py`: các cell Kaggle sáng 10-17 đã sửa (không commit).
+- `docs/exploratory_results.md` section 10.2: seed 400 LR grid table (5 ranks × 4 LRs), optimum touches the edge at rank 4 (upper) and ranks 8/16/32 (lower).
+- `_inbox/kaggle_cells_1017.py`: the fixed Kaggle cells of the morning of 10-17 (not committed).
 
-### Còn mở
+### Still open
 
-- OSF: cân nhắc cập nhật/addendum cho 4 dòng mục 9 (theo quy trình OSF hiện hành).
-- Xác nhận TS. Huyên về quy tắc mở rộng lưới (mục 9, dòng 1).
+- OSF: consider an update/addendum for the 4 lines of section 9 (per the current OSF procedure).
+- Confirmation from Dr. Huyên on the grid extension rule (section 9, line 1).
 
-## 2026-10-15 — Cycle 2b (Đổi hướng đề tài và thống nhất tài liệu)
+## 2026-10-15 — Cycle 2b (Change of research direction and document alignment)
 
-### Quyết định
-Đề tài chuyển từ "capacity need của lớp/module có đo được, ổn định, chuyển giao được không?" sang "rank LoRA toàn cục ảnh hưởng gì đến Macro-F1 và NLL, và có phụ thuộc ngân sách huấn luyện (3 so với 6 epoch) không?". Đây là thay đổi ngoài kế hoạch gốc, không phải nhánh dự phòng. Lý do, so sánh chi tiết, ánh xạ giả thuyết và việc còn mở: xem `docs/pivot_v2.md`. Trạng thái: đề xuất nội bộ.
+### Decision
+The topic moved from "can the capacity need of a layer/module be measured, is it stable and transferable?" to "what does global LoRA rank do to Macro-F1 and NLL, and does it depend on the training budget (3 vs 6 epochs)?". This is a change outside the original plan, not a fallback branch. Reasons, detailed comparison, hypothesis mapping and open items: see `docs/pivot_v2.md`. Status: internal proposal.
 
-### Căn cứ
-- Pilot C1 (125 lượt): G1 NO-GO ở mức lớp (power 4,6%).
-- Nhóm lớp (ICC 0,03) và loại module (ICC tối đa 0,26) âm tính với 5 seed.
-- Stage 1a (ρ = 0,88, 2 seed) không lặp lại ở Stage 1c (ρ = 0,008, 5 seed); gap giảm ~6× ở 6 epoch.
-- Gộp khám phá: F1 −0,0013 [−0,0051; +0,0025], NLL +0,0071 [+0,0035; +0,0107].
+### Basis
+- Pilot C1 (125 runs): G1 NO-GO at the layer level (power 4.6%).
+- Layer groups (ICC 0.03) and module types (max ICC 0.26) are negative with 5 seeds.
+- Stage 1a (ρ = 0.88, 2 seeds) did not replicate in Stage 1c (ρ = 0.008, 5 seeds); the gap shrinks ~6× at 6 epochs.
+- Pooled exploratory: F1 −0.0013 [−0.0051, +0.0025], NLL +0.0071 [+0.0035, +0.0107].
 
-### Thống nhất tài liệu
-- `README.md`: viết lại theo hướng mới; loss ghi đúng (CE không trọng số); pilot ghi đúng 3 epoch; thêm cấu trúc `docs/`.
-- `docs/analysis_plan.md`: bf16 ghi đúng (T4 không có bf16 gốc); thêm điều kiện nhãn topic cho R2; tách nguồn đánh giá (test so với calibration); ghi chú trùng nhãn H1–H3 với bản 4.
-- `docs/roadmap_v2.md`: 12 seed/96 lượt đổi thành 16 seed/128 lượt (khớp analysis_plan), δ 0,005 đổi thành 0,01, tính lại chi phí (~32 GPU-giờ, 170 lượt); đánh dấu các bước 0.1, 0.5, 0.6 đã xong.
-- `docs/decisions.md`: sửa loss; ghi test là chỉ số chính của họ xác nhận; ghi kết quả Stage 1 và hướng hiện hành; Stage 1d chưa chạy.
-- `docs/workflow.md`: `.sh` đổi thành `.ps1` theo `scripts/`.
-- `code/analyze_global.py`: mặc định `--delta_f1` từ 0,005 thành 0,01. Không đổi logic.
-- Thêm `docs/pivot_v2.md`.
+### Document alignment
+- `README.md`: rewritten for the new direction; loss stated correctly (unweighted CE); pilot stated correctly as 3 epochs; added the `docs/` structure.
+- `docs/analysis_plan.md`: bf16 stated correctly (T4 has no native bf16); added topic-label condition for R2; separated the evaluation sources (test vs calibration); noted that H1–H3 labels coincide with version 4.
+- `docs/roadmap_v2.md`: 12 seeds/96 runs changed to 16 seeds/128 runs (matches analysis_plan), δ 0.005 changed to 0.01, cost recomputed (~32 GPU-hours, 170 runs); marked steps 0.1, 0.5, 0.6 as done.
+- `docs/decisions.md`: fixed the loss; recorded test as the primary metric of the confirmatory family; recorded Stage 1 results and the current direction; Stage 1d not run.
+- `docs/workflow.md`: `.sh` changed to `.ps1` following `scripts/`.
+- `code/analyze_global.py`: default `--delta_f1` changed from 0.005 to 0.01. No logic change.
+- Added `docs/pivot_v2.md`.
 
-### Lưu trữ để không mất chi tiết hướng cũ
-- `docs/archive/proposal_v4_capacity_need.md`, `docs/archive/spec_v2_pilot_and_grid.md`: bản markdown của hai file Word (công thức giữ nguyên), `docs/archive/README_pre_pivot.md`: README cũ.
-- `docs/exploratory_results.md`: số liệu và chú thích pilot, Stage 1a–1c; ghi rõ các câu nháp quá mạnh trong CHANGELOG không được dùng trong bài.
+### Archived so the old direction's details are not lost
+- `docs/archive/proposal_v4_capacity_need.md`, `docs/archive/spec_v2_pilot_and_grid.md`: markdown versions of the two Word files (formulas unchanged), `docs/archive/README_pre_pivot.md`: the old README.
+- `docs/exploratory_results.md`: pilot data and notes, Stage 1a–1c; explicitly notes that the overly strong draft sentences in the CHANGELOG are not to be used in the paper.
 
-### Việc còn mở
-1. TS. Huyên duyệt; commit và `git tag analysis-plan-v1` trước khi chạy Giai đoạn 1.
-2. Kiểm tra precision trên T4 (`get_device_capability`).
-3. Nhãn topic cho R2 (file thô chỉ có sentiment) hoặc chuyển sang AG News.
-4. Tên đề tài (mục 6 của `pivot_v2.md`).
+### Open items
+1. Dr. Huyên to review; commit and `git tag analysis-plan-v1` before running Phase 1.
+2. Check precision on the T4 (`get_device_capability`).
+3. Topic labels for R2 (the raw file only has sentiment) or switch to AG News.
+4. Project title (section 6 of `pivot_v2.md`).
 
 
 ## 2026-10-15 — Cycle 2a (Smoke test v2 — PASS)
 
-### Mục đích
-Xác nhận `run_pilot.py` v2 chạy đúng trên Kaggle T4 với cấu hình global sweep.
+### Purpose
+Confirm that `run_pilot.py` v2 runs correctly on a Kaggle T4 with the global sweep configuration.
 
 ### Setup
 - Cell: SMOKE
@@ -137,17 +144,17 @@ Xác nhận `run_pilot.py` v2 chạy đúng trên Kaggle T4 với cấu hình gl
 - Model: FacebookAI/xlm-roberta-base
 - Precision: **bf16** (native T4)
 - Batch 32, LR 2e-4, max_len 128
-- Eval file: test.csv (chưa đổi)
+- Eval file: test.csv (not changed yet)
 
-### Env thực tế Kaggle
+### Actual Kaggle environment
 - torch 2.11.0+cu128
 - transformers 5.16.1
 - peft 0.20.0
 - GPU: Tesla T4
 
-### Kết quả
+### Results
 
-| Chỉ số | Rank 1 | Rank 32 | Ratio |
+| Metric | Rank 1 | Rank 32 | Ratio |
 |---|---|---|---|
 | Test Macro-F1 | 0.8141 | 0.8442 | — |
 | Test NLL | 0.2408 | 0.2064 | — |
@@ -156,51 +163,51 @@ Xác nhận `run_pilot.py` v2 chạy đúng trên Kaggle T4 với cấu hình gl
 | LoRA params | 165,888 | 5,308,416 | **32.0×** |
 | Seconds | 398 | 468 | — |
 
-### Artifacts (đã verify)
+### Artifacts (verified)
 - `smoke.csv` (2 rows)
 - `epochwise/*.json` (3 epochs/run)
 - `logits/*.npz` (eval + cal logits + gold)
 - `meta.jsonl` (env info)
 
-### Kết luận
-- ✅ Code v2 hoạt động đúng
-- ✅ Logits + epochwise logging đầy đủ
-- ✅ Param ratio 32.0 chính xác
-- ✅ Thời gian ~400s/run khớp ước tính
+### Conclusions
+- ✅ Code v2 works correctly
+- ✅ Logits + epochwise logging complete
+- ✅ Param ratio exactly 32.0
+- ✅ Time ~400s/run matches the estimate
 
-### Cần chốt trước global sweep
-- Đổi `--eval_file calibration.csv` cho primary (đồng bộ với Stage 1c)
-- Test.csv chỉ báo cáo cuối
-- Ghi vào `docs/analysis_plan.md`
+### To settle before the global sweep
+- Change to `--eval_file calibration.csv` for the primary (aligned with Stage 1c)
+- test.csv is only reported at the end
+- Record in `docs/analysis_plan.md`
 
-**Giải quyết (2026-10-15, Cycle 2b):** kế hoạch phân tích chọn **test** làm chỉ số chính của họ xác nhận (LR đã khóa bằng calibration, không có gì được chọn bằng test); calibration chỉ để fit nhiệt độ. Ghi chú "Precision: bf16 (native T4)" ở trên là sai: T4 không có bf16 gốc, `meta.jsonl` chỉ cho biết `bf16` trên Tesla T4 (có thể mô phỏng). Còn mở, xem `docs/pivot_v2.md` mục 8.
+**Resolved (2026-10-15, Cycle 2b):** the analysis plan chooses **test** as the primary metric of the confirmatory family (LR locked by calibration, nothing selected by test); calibration is only used to fit the temperature. The note "Precision: bf16 (native T4)" above is wrong: the T4 has no native bf16; `meta.jsonl` only says `bf16` on Tesla T4 (possibly emulated). Still open, see `docs/pivot_v2.md` section 8.
 
 ## 2026-10-15 — Cycle 1h (Stage 1c — full dose-response, 6 modules × 4 ranks × 5 seeds)
 
-### Kết quả
+### Results
 
-**Spearman rho (dose-response):** Không module nào significant (Holm m=6, tất cả p_holm = 1.000).
+**Spearman rho (dose-response):** No module is significant (Holm m=6, all p_holm = 1.000).
 
-**Paired t-test rank 32 vs rank 1:** Không module nào significant (Holm m=6, tất cả p_holm = 1.000).
+**Paired t-test rank 32 vs rank 1:** No module is significant (Holm m=6, all p_holm = 1.000).
 
-**Signal `intermediate.dense` từ Stage 1a (rho=0.878) biến mất ở 5 seeds (rho=0.008).**
-→ Stage 1a là fluke, không phải signal thật.
+**The `intermediate.dense` signal from Stage 1a (rho=0.878) disappears at 5 seeds (rho=0.008).**
+→ Stage 1a was a fluke, not a real signal.
 
-**Best rank per module rải rác:** query=4, key=1, value=4, attn_out=16, inter_ffn=4, out_ffn=32.
-→ Pattern ngẫu nhiên, không có dose-response.
+**Best rank per module is scattered:** query=4, key=1, value=4, attn_out=16, inter_ffn=4, out_ffn=32.
+→ Random pattern, no dose-response.
 
-### Kết luận
+### Conclusions
 
-**Negative result ở cả 3 resolution:**
+**Negative result at all 3 resolutions:**
 - Single-layer (12): ρ = 0.0
 - Layer group (3): ICC = 0.03
 - Module type (6): rho n.s., delta n.s.
 
-**Capacity need không đo được ở bất kỳ resolution nào với training budget thực tế.**
+**Capacity need cannot be measured at any resolution with a realistic training budget.**
 
-### Hàm ý cho paper
+### Implications for the paper
 
-"Score dùng trong AdaLoRA/BaRA/IGU-LoRA có thể đang tối ưu trên noise."
+"The scores used in AdaLoRA/BaRA/IGU-LoRA may be optimizing on noise."
 
 Paper narrative: "Is Capacity Need a Measurable Module Property? A Negative Result."
 
@@ -211,11 +218,11 @@ Paper narrative: "Is Capacity Need a Measurable Module Property? A Negative Resu
 ### Next
 - Power analysis cho Stage 1c
 - TOST equivalence test (δ = 0.01)
-- Quyết định: viết paper hay chạy Stage 2
+- Decision: write the paper or run Stage 2
 
 ## 2026-10-14 — Cycle 1g (Stage 1c Session 1 — ranks 1,16)
 
-### Kết quả
+### Results
 - 60 jobs, 6 modules × 2 ranks × 5 seeds × 6 epochs
 - File: `results/pilot/stage1c_s1_results.csv`
 
@@ -230,18 +237,18 @@ Paper narrative: "Is Capacity Need a Measurable Module Property? A Negative Resu
 | attention.self.value | -0.0095 | 0.0095 |
 | intermediate.dense | +0.0041 | 0.0186 |
 
-### Nhận xét
-- `intermediate.dense` mất tín hiệu ở rank 16 (delta +0.004 vs +0.020 ở rank 32, Stage 1a)
-- `attention.output.dense` xuất hiện tín hiệu ổn định (tất cả 5 seeds dương)
-- `attention.self.value` có delta âm (rank 16 tổn thương)
-- → Ủng hộ giả thuyết underfitting artifact cho `intermediate.dense`
+### Observations
+- `intermediate.dense` loses its signal at rank 16 (delta +0.004 vs +0.020 at rank 32, Stage 1a)
+- `attention.output.dense` shows a stable signal (all 5 seeds positive)
+- `attention.self.value` has a negative delta (rank 16 hurts)
+- → Supports the underfitting-artifact hypothesis for `intermediate.dense`
 
 ### Next
-- Chạy Session 2 (ranks 4, 32) để hoàn thành dose-response
+- Run Session 2 (ranks 4, 32) to complete the dose-response
 
 ## 2026-10-05 — Cycle 1f (Stage 1b — 6-epoch test)
 
-### Kết quả
+### Results
 
 intermediate.dense, 3 vs 6 epochs:
 
@@ -253,30 +260,30 @@ intermediate.dense, 3 vs 6 epochs:
 | 105 | 32 | 0.8101 | 0.8082 | +0.022 | +0.004 |
 | **Mean** | | | | **+0.020** | **+0.0035** |
 
-### Phát hiện
+### Findings
 
-Gap giữa rank 1 và rank 32 **giảm 6×** khi tăng epochs 3 → 6.
+The gap between rank 1 and rank 32 **shrinks 6×** when epochs go from 3 → 6.
 
-Diễn giải: tín hiệu "capacity need" ở 3 epochs phần lớn là **underfitting artifact**. Với 6 epochs, rank 1 hội tụ gần bằng rank 32.
+Interpretation: the "capacity need" signal at 3 epochs is largely an **underfitting artifact**. With 6 epochs, rank 1 converges almost to rank 32.
 
-### Hàm ý cho paper
+### Implications for the paper
 
-"Capacity need" đo được ở 3 epochs không phải thuộc tính module, mà là **artifact của training budget**.
+The "capacity need" measured at 3 epochs is not a module property, but an **artifact of the training budget**.
 
-Rank allocation dựa trên score đo ở 3 epochs có thể sai khi training budget thay đổi.
+Rank allocation based on scores measured at 3 epochs may be wrong when the training budget changes.
 
-### NLL phụ
-- 6-epoch NLL tệ hơn 3-epoch với hầu hết configs → có thể overfitting nhẹ.
+### Secondary NLL
+- 6-epoch NLL is worse than 3-epoch for most configs → possibly mild overfitting.
 
 ### Next
-- Stage 1c: 6 modules × 2 ranks × seeds {105-109} × **6 epochs** (48 jobs mới + 2 cũ)
-- Kỳ vọng: delta 6-epoch ~+0.003, cần 10 seeds để đánh giá
+- Stage 1c: 6 modules × 2 ranks × seeds {105-109} × **6 epochs** (48 new jobs + 2 old)
+- Expected: 6-epoch delta ~+0.003, needs 10 seeds to evaluate
 
 ## 2026-10-05 — Cycle 1e (Stage 1a — dose-response)
 
-### Kết quả
+### Results
 
-**intermediate.dense (FFN) — có tín hiệu monotone:**
+**intermediate.dense (FFN) — monotone signal present:**
 
 | Rank | seed 100 | seed 105 |
 |---|---|---|
@@ -286,23 +293,23 @@ Rank allocation dựa trên score đo ở 3 epochs có thể sai khi training bu
 | 32 | 0.8129 | 0.8101 |
 
 - Spearman rho = **+0.878**, p = 0.004
-- Per-seed: {100: +1.0, 105: +0.8} — cả 2 seeds monotone
+- Per-seed: {100: +1.0, 105: +0.8} — both seeds monotone
 - Delta rank 32 vs rank 1: **+0.020**
 
 **attention.self.key — chaotic:**
 
 - rho = -0.293, p = 0.48
-- Per-seed: {-0.4, -0.6} — không consistent
-- → Loại, noise
+- Per-seed: {-0.4, -0.6} — not consistent
+- → Rejected, noise
 
-### Kết luận
+### Conclusions
 
-- Lần đầu tiên phát hiện signal monotone ở bất kỳ resolution nào.
-- `intermediate.dense` (FFN) có capacity need thật.
-- Giả thuyết "capacity need không tồn tại" bị bác bỏ ở module-type.
+- First time a monotone signal is found at any resolution.
+- `intermediate.dense` (FFN) has a real capacity need.
+- The hypothesis "capacity need does not exist" is rejected at the module-type level.
 
-### Cảnh báo
-- Chỉ 2 seeds. Effect 0.020 > τ ước lượng ban đầu (0.0026). Có thể là may mắn.
+### Warning
+- Only 2 seeds. Effect 0.020 > the initially estimated τ (0.0026). Could be luck.
 
 ### Next
 - Stage 1b: 6-epoch test cho intermediate.dense (~1.5h)
@@ -319,23 +326,23 @@ Rank allocation dựa trên score đo ở 3 epochs có thể sai khi training bu
 | 0.015 | 0.57 | 0.94 | 1.00 | 1.00 | — |
 | 0.020 | 0.80 | 1.00 | 1.00 | — | — |
 
-**Kết luận:**
-- 5 seeds chỉ detect được effect ≥ 0.020 (power ≥ 0.8)
-- Effect quan sát được: 0.005–0.010 → thiếu power
-- Cần 20 seeds cho effect 0.010, 50 seeds cho effect 0.005
+**Conclusions:**
+- 5 seeds can only detect effects ≥ 0.020 (power ≥ 0.8)
+- Observed effect: 0.005–0.010 → underpowered
+- Need 20 seeds for an effect of 0.010, 50 seeds for an effect of 0.005
 
-**Hàm ý:** Negative result hiện tại chưa kết luận được. Cần chạy thêm seeds hoặc equivalence test với bound δ = 0.02.
+**Implication:** The current negative result is not conclusive. Need to run more seeds or an equivalence test with bound δ = 0.02.
 
-**File:** `results/analysis/power_analysis.txt` (nếu lưu output), `code/power_analysis.py`
+**File:** `results/analysis/power_analysis.txt` (if the output is saved), `code/power_analysis.py`
 
 ## 2026-10-04 — Cycle 1b (Module-type pilot)
 
 ### Setup
-- 6 module types × 2 ranks × 5 seeds = 60 lượt
+- 6 module types × 2 ranks × 5 seeds = 60 runs
 - Config: XLM-R base, batch 32, LR 2e-4, 3 epochs
 - File: `results/pilot/results_type.csv`
 
-### Kết quả ICC per module
+### ICC results per module
 
 | Module | ICC | rank1 | rank32 |
 |---|---|---|---|
@@ -350,58 +357,58 @@ Rank allocation dựa trên score đo ở 3 epochs có thể sai khi training bu
 - Rank 1: F=0.192, p=0.665
 - Rank 32: F=0.771, p=0.388
 
-### Kết luận
+### Conclusions
 
-Ở cả 3 resolution đều NO-GO:
+NO-GO at all 3 resolutions:
 - Single layer: ρ = 0.0
 - Layer group: ICC = 0.03
 - Module type: ICC max = 0.26
 
-→ Capacity need không đo được ở bất kỳ resolution nào với 5 seeds.
+→ Capacity need cannot be measured at any resolution with 5 seeds.
 
-**Tín hiệu yếu có tồn tại:**
-- `intermediate.dense` (FFN): rank 32 tốt hơn rank 1 (+0.0105), ICC = 0.26
-- `attention.self.value`: ICC = 0 — hoàn toàn không phản ứng với rank
-- Attention nhìn chung không phản ứng với rank
+**A weak signal does exist:**
+- `intermediate.dense` (FFN): rank 32 better than rank 1 (+0.0105), ICC = 0.26
+- `attention.self.value`: ICC = 0 — does not respond to rank at all
+- Attention in general does not respond to rank
 
 ### Next
-- Chạy power analysis để chứng minh negative result không do thiếu power
-- Viết paper audit negative result với equivalence test
+- Run power analysis to show the negative result is not due to lack of power
+- Write an audit paper on the negative result with equivalence testing
 
 ## 2026-10-04 — Cycle 1b (Coarse-unit analysis)
 
-### Phân tích coarse unit (3 layer groups: bottom/middle/top)
+### Coarse-unit analysis (3 layer groups: bottom/middle/top)
 
-Chạy `code/analyze_coarse.py` trên pilot hiện có.
+Run `code/analyze_coarse.py` on the existing pilot.
 
-| Chỉ số | Rank 1 | Rank 32 |
+| Metric | Rank 1 | Rank 32 |
 |---|---|---|
 | ICC | 0.027 | 0.037 |
 | ANOVA p | 0.633 | 0.559 |
-| Group mean ΔF1 | -0.005 đến +0.001 | -0.002 đến +0.002 |
+| Group mean ΔF1 | -0.005 to +0.001 | -0.002 to +0.002 |
 
-### Phát hiện: seed effect chi phối
+### Finding: seed effect dominates
 
-Per-seed group mean ΔF1 cho thấy:
-- Seed 100: mọi group âm (-0.02)
-- Seed 103: mọi group dương (+0.01)
-- Các seed khác: gần 0
+Per-seed group mean ΔF1 shows:
+- Seed 100: every group negative (-0.02)
+- Seed 103: every group positive (+0.01)
+- Other seeds: near 0
 
-→ ΔF1 phụ thuộc SEED, không phụ thuộc LAYER/GROUP.
+→ ΔF1 depends on the SEED, not on the LAYER/GROUP.
 
-### Kết luận
+### Conclusions
 
-Ở cả single-layer VÀ layer-group, capacity need KHÔNG đo được. Profile ΔF1 chủ yếu là seed noise.
+At both single-layer AND layer-group levels, capacity need is NOT measurable. The ΔF1 profile is mostly seed noise.
 
 ### Next
-- Chạy module-type pilot (attention vs FFN) để kiểm tra xem tín hiệu có ở mức module không
-- Nếu không → accept negative result, viết paper "audit negative result"
+- Run a module-type pilot (attention vs FFN) to check whether the signal exists at the module level
+- If not → accept the negative result, write an "audit negative result" paper
 
 ## 2026-10-04 — Cycle 1 (Pilot C1 + G1 result)
 
 ### Pilot run
-- 125/125 lượt hoàn thành
-- Thời gian: ~7 giờ (2× T4 song song)
+- 125/125 runs completed
+- Time: ~7 hours (2× T4 in parallel)
 - Cell: C1 (UIT-VSFC sentiment, VI)
 - Config: XLM-R base, batch 32, LR 2e-4, 3 epochs
 - File: `results/pilot/results_C1.csv`
@@ -411,24 +418,24 @@ Per-seed group mean ΔF1 cho thấy:
 
 **Smoke test (1 epoch, LR 2e-4, seed 100):**
 
-| GPU | Batch | F1 | Thời gian |
+| GPU | Batch | F1 | Time |
 |---|---|---|---|
 | 0 | 32 | 0.6818 | 142s |
 | 1 | 8 | 0.7750 | 155s |
 
 **LR grid (batch 32, 4 epochs, seed 100):**
 
-| LR | F1 | Thời gian |
+| LR | F1 | Time |
 |---|---|---|
 | **2e-4** | **0.8255** | 541s |
 | 3e-4 | 0.7912 | 567s |
 | 4e-4 | 0.8108 | 552s |
 
-→ Chốt LR = **2e-4**, batch 32.
+→ LR fixed at **2e-4**, batch 32.
 
 ### G1 analysis (single-layer resolution, 5 seeds)
 
-| Chỉ số | Rank 1 | Rank 32 |
+| Metric | Rank 1 | Rank 32 |
 |---|---|---|
 | σ²_LR | 0.0 | 0.0 |
 | ρ (reliability) | 0.0 | 0.0 |
@@ -439,28 +446,28 @@ Per-seed group mean ΔF1 cho thấy:
 
 - σ²_ε (rank 1): 1.85e-4 → std ≈ 0.0136
 - σ²_ε (rank 32): 1.37e-4 → std ≈ 0.0117
-- Power H1 (nếu estimate là thật): **0.046**
+- Power H1 (if the estimate is real): **0.046**
 
 ### G1 decision
 
 **NO-GO** at single-layer resolution.
 
-**Lý do:**
-- Không có phương sai giữa các layer (σ²_LR = 0)
+**Reason:**
+- No variance between layers (σ²_LR = 0)
 - Reliability profile = 0
 - Effect size (~0.006) < noise std (~0.013), SNR ≈ 0.46
-- Power không đủ (4.6%)
+- Power is insufficient (4.6%)
 
-**Hàm ý:**
-1. Single-layer resolution không đủ để đo capacity need đáng tin cậy.
-2. Các phương pháp rank allocation single-layer scoring (AdaLoRA, IGU-LoRA, BaRA) có thể đang tối ưu trên tín hiệu yếu hơn nhiễu seed.
-3. Chuyển sang coarse units: layer groups (bottom/middle/top) và module types (attention/FFN).
-4. Cần power analysis trước khi chạy coarse-unit pilot.
+**Implications:**
+1. Single-layer resolution is not sufficient to measure capacity need reliably.
+2. Rank-allocation methods based on single-layer scoring (AdaLoRA, IGU-LoRA, BaRA) may be optimizing on a signal weaker than seed noise.
+3. Move to coarse units: layer groups (bottom/middle/top) and module types (attention/FFN).
+4. Need a power analysis before running the coarse-unit pilot.
 
 ### Next
 - Update README: G1 = NO-GO
 - Push GitHub
-- Quyết định hướng A (analyze coarse trên dữ liệu cũ) / B (coarse pilot) / C (single-layer nhiều seed)
+- Decision on direction A (analyze coarse on old data) / B (coarse pilot) / C (single-layer with many seeds)
 
 ---
 
@@ -468,7 +475,7 @@ Per-seed group mean ΔF1 cho thấy:
 
 ### Local setup
 - Setup repo `peft-rank-audit`
-- Cài peft 0.21.2, transformers 5.16.1, torch 2.13.0+cpu
+- Installed peft 0.21.2, transformers 5.16.1, torch 2.13.0+cpu
 - Pytest: **9/9 pass**
 - Prepare data UIT-VSFC: 12,780 / 1,598 / 1,599
 - Class dist: [5986, 522, 6272]
@@ -478,21 +485,21 @@ Per-seed group mean ΔF1 cho thấy:
 ### Kaggle environment
 - 2× Tesla T4 (16 GB each, 15.64 GB usable)
 - torch CUDA, transformers 5.16.1, peft 0.21.2
-- Gỡ `torchao 0.10.0` (xung đột với peft ≥ 0.16)
-- Code clone từ GitHub: `lequangphat2006/Peft-Rank-Audit`
+- Removed `torchao 0.10.0` (conflicts with peft ≥ 0.16)
+- Code cloned from GitHub: `lequangphat2006/Peft-Rank-Audit`
 - Data mount: `/kaggle/input/datasets/lequangphat260206/peft-data`
 
-### Hàm chạy 2 GPU
-- Định nghĩa `run_2gpu()` trong notebook
-- Mỗi GPU chạy 1 subprocess riêng, `CUDA_VISIBLE_DEVICES` được set
-- Log stream song song theo tag `[GPU0]`, `[GPU1]`
-- Merge kết quả từ 2 file CSV sau khi xong
+### 2-GPU function
+- Defined `run_2gpu()` in the notebook
+- Each GPU runs its own subprocess, with `CUDA_VISIBLE_DEVICES` set
+- Logs stream in parallel with tags `[GPU0]`, `[GPU1]`
+- Merge the results from the 2 CSV files when done
 
-### Vấn đề đã gặp và fix
+### Problems encountered and fixes
 - **torchao conflict:** `ImportError: Found incompatible version of torchao 0.10.0`. Fix: `pip uninstall -y torchao`.
-- **Đường dẫn double `code/code/`:** clone repo vào `/kaggle/working/code` → code nằm ở `/kaggle/working/code/code/`.
-- **Kaggle session reset:** `/kaggle/working/` bị xóa khi hết session. Chạy lại Cell 1–5 khi session mới.
-- **README bị mojibake:** dùng Python ghi file với `encoding='utf-8'` thay vì Notepad.
+- **Doubled `code/code/` path:** cloning the repo into `/kaggle/working/code` puts the code in `/kaggle/working/code/code/`.
+- **Kaggle session reset:** `/kaggle/working/` is wiped when the session ends. Re-run Cells 1–5 in a new session.
+- **README mojibake:** write the file with Python using `encoding='utf-8'` instead of Notepad.
 
 ## 2026-11-15 — Post-review completion (T2/T3, 1e-4 control, meta-analysis, docs)
 

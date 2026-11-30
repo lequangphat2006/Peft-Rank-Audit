@@ -1,10 +1,10 @@
-# Hạn chế
+# Limitations
 
 
 
-Tổng hợp từ `analysis_plan_v2.0.md`, `pivot_v2.md`, `exploratory_results.md`.
+Compiled from `analysis_plan_v2.0.md`, `pivot_v2.md`, `exploratory_results.md`.
 
-Cập nhật khi phát hiện thêm. Dùng làm nguồn trích dẫn khi viết bài.
+Updated whenever more are found. Use as a source to cite when writing the paper.
 
 
 
@@ -12,193 +12,193 @@ Cập nhật khi phát hiện thêm. Dùng làm nguồn trích dẫn khi viết 
 
 
 
-## 1. Phạm vi
+## 1. Scope
 
 
 
-- Một mô hình (XLM-R-base), một ngôn ngữ (tiếng Việt), một task chính (UIT-VSFC sentiment 3 lớp).
+- One model (XLM-R-base), one language (Vietnamese), one main task (UIT-VSFC 3-class sentiment).
 
-- Split cố định — nhiễu do chọn tập huấn luyện không nằm trong phương sai seed.
+- Fixed split — noise from choosing the training set is not in the seed variance.
 
-- Encoder, phân loại văn bản. Không kết luận cho decoder hoặc LLM lớn.
-
-
-
-## 2. Dữ liệu
+- Encoders, text classification. No conclusions for decoders or large LLMs.
 
 
 
-- UIT-VSFC: lớp neutral ~4% train (522 mẫu), ~67 mẫu test.
+## 2. Data
 
-- Macro-F1 bị chi phối bởi lớp neutral. δ = 0,01 trên Macro-F1 ≈ 3 mẫu neutral (khoảng 0,01 F1 neutral cho mỗi mẫu sửa đúng; đã sửa ngày 2026-11-29).
+
+
+- UIT-VSFC: the neutral class is ~4% of train (522 samples), ~67 test samples.
+
+- Macro-F1 is dominated by the neutral class. δ = 0.01 on Macro-F1 ≈ 3 neutral samples (about 0.01 neutral F1 per corrected sample; corrected on 2026-11-29).
 
 - Near-duplicate (TF-IDF char_wb 3-5 gram, cosine ≥ 0.95):
 
 &#x20; - calibration: 5.19%
 
-&#x20; - test: 3.75% (60 mẫu, còn 1.539; lần quét trước ghi 3.81% = 61 mẫu, xem mục "Cập nhật 2026-11-29")
+&#x20; - test: 3.75% (60 samples, leaving 1,539; the previous scan recorded 3.81% = 61 samples, see the section "Update 2026-11-29")
 
-- Chưa kiểm tra giả định "leak ảnh hưởng mọi rank như nhau" (rank cao có thể ghi nhớ leak nhiều hơn).
+- The assumption "the leak affects all ranks equally" has not been checked (a higher rank may memorize more of the leak).
 
 
 
-## 3. Thiết kế
+## 3. Design
 
 
 
-- LR tune một lần ở 6 epoch, tái dùng cho 3 epoch (không tune lại).
+- The LR is tuned once at 6 epochs and reused for 3 epochs (not re-tuned).
 
-- LR chốt ở lưới {1e-4, 2e-4, 5e-4, 1e-3} — tối ưu có thể ngoài lưới, đặc biệt rank 4 (F1 tăng đơn điệu theo LR).
+- The LR is fixed on the grid {1e-4, 2e-4, 5e-4, 1e-3} — the optimum may lie outside the grid, especially for rank 4 (F1 increases monotonically with LR).
 
-- α = 2r (α/r = 2 cố định). Độ nhạy α (fixed:16, rsLoRA) ở mức C, chưa chạy.
+- α = 2r (α/r = 2 fixed). The α sensitivity (fixed:16, rsLoRA) is at level C, not yet run.
 
-- Full fine-tuning dùng LR 2e-5 (khác LoRA). LR 2e-4 làm full FT collapse về majority class.
+- Full fine-tuning uses LR 2e-5 (different from LoRA). LR 2e-4 makes full FT collapse to the majority class.
 
 
 
-## 4. Kỹ thuật
+## 4. Technical
 
 
 
-- **Precision:** fp16 thay vì bf16. T4 = SM 7.5 không có bf16 gốc. `torch.cuda.is_bf16_supported()` trả True nhầm do bug PyTorch. Benchmark: bf16 mô phỏng 21,9s vs fp16 6,7s (3,27×).
+- **Precision:** fp16 instead of bf16. T4 = SM 7.5 has no native bf16. `torch.cuda.is_bf16_supported()` wrongly returns True because of a PyTorch bug. Benchmark: emulated bf16 21.9s vs fp16 6.7s (3.27×).
 
-- **3 cấu hình collapse ở tune seed 400:** rank 16 + LR 1e-3, rank 32 + LR 5e-4, rank 32 + LR 1e-3. F1 = 0.2207, NLL ≈ 0.837 (khớp entropy lớp train).
+- **3 configurations collapse in tuning seed 400:** rank 16 + LR 1e-3, rank 32 + LR 5e-4, rank 32 + LR 1e-3. F1 = 0.2207, NLL ≈ 0.837 (matches the entropy of the train classes).
 
-- **Reference baselines** dùng seed dải riêng (600–607 cho head, 600–604 cho full FT), không so trực tiếp với R1.
+- **Reference baselines** use a separate seed range (600–607 for head, 600–604 for full FT), not directly compared with R1.
 
 
 
-## 5. Nhiễu và power
+## 5. Noise and power
 
 
 
-- SD dư 0,0081 đo từ Stage 1c (calibration, 6 epoch, module-level, bf16).
+- Residual SD 0.0081 measured from Stage 1c (calibration, 6 epochs, module-level, bf16).
 
-- Chưa đo trực tiếp trên test + fp16 + LR per rank + rank toàn cục.
+- Not yet measured directly on test + fp16 + per-rank LR + global rank.
 
-- Power 0,89 sau Holm (N = 16, δ = 0,01). Nếu SD thực tế lớn hơn 25% (0,0101), power còn ~0,60.
+- Power 0.89 after Holm (N = 16, δ = 0.01). If the true SD is 25% larger (0.0101), power drops to ~0.60.
 
-- 5 lượt full FT đầu dùng LR 2e-4 bị collapse — ghi vào sai lệch, không dùng.
+- The first 5 full FT runs used LR 2e-4 and collapsed — recorded in the deviations, not used.
 
 
 
-## 6. Đăng ký trước
+## 6. Pre-registration
 
 
 
-- Tag git nội bộ (`analysis-plan-v2.0`) + OSF Preregistration (không phải "Registered Report" hay "AsPredicted").
+- Internal git tag (`analysis-plan-v2.0`) + OSF Preregistration (not a "Registered Report" or "AsPredicted").
 
-- OSF Preregistration không có peer review trước khi submit, không ràng buộc tạp chí.
+- OSF Preregistration has no peer review before submission and does not bind a journal.
 
-- Viết sau khi đã thấy dữ liệu khám phá (module-level). Không phải blind pre-registration.
+- Written after the exploratory data (module-level) had been seen. Not a blind pre-registration.
 
-- Tuy nhiên: seed ranges tách biệt rõ (100–114 exploration, 200–215 confirmation), tag commit hash, không có thay đổi sau tag v2.0.
+- However: the seed ranges are clearly separated (100–114 exploration, 200–215 confirmation), the commit hash is tagged, and there are no changes after tag v2.0.
 
 
 
-## 7. Kết luận — điều không được nói
+## 7. Conclusion — what must not be said
 
 
 
-- Không nói "rank không quan trọng" nói chung.
+- Do not say "rank does not matter" in general.
 
-- Không nói "capacity need không tồn tại".
+- Do not say "capacity need does not exist".
 
-- Không nói "AdaLoRA/IGU-LoRA/BaRA/StatLoRA tối ưu trên nhiễu".
+- Do not say "AdaLoRA/IGU-LoRA/BaRA/StatLoRA optimize on noise".
 
-- Không nói "kiểm định đầu tiên".
+- Do not say "the first test".
 
-- Mọi so sánh ghép cặp theo seed, trên cùng tập test. Không khái quát ra ngoài phạm vi đã thử.
+- All comparisons are paired by seed, on the same test set. Do not generalize beyond the range tried.
 
 
 
-## 8. Ghi chú thêm từ peer review nội bộ (2026-10-16)
+## 8. Additional notes from internal peer review (2026-10-16)
 
 
 
-Các điểm sau đã được ghi nhận và xử lý ở mức thiết kế, nhưng cần nhắc lại trong bài:
+The following points were recorded and handled at the design level, but need to be restated in the paper:
 
 
 
-- **Căn cứ đổi hướng:** các phân tích khám phá của hướng cũ (Stage 1c) đổi rank một lớp/module, không đo rank toàn cục. Con số gộp F1 −0,0013 không dùng để justify H1 (đó là giả thuyết kiểm chứng được, không phải niềm tin).
+- **Basis for the change of direction:** the exploratory analyses of the old direction (Stage 1c) changed the rank of a single layer/module and did not measure global rank. The pooled F1 figure −0.0013 is not used to justify H1 (that is a testable hypothesis, not a belief).
 
-- **F1 neutral chiếm ưu thế:** Macro-F1 trên VSFC bị chi phối bởi lớp neutral (~4% train, 67 mẫu test). Báo cáo kèm F1 từng lớp và bootstrap trên test.
+- **Neutral F1 dominates:** Macro-F1 on VSFC is dominated by the neutral class (~4% of train, 67 test samples). Report per-class F1 together with a bootstrap on test.
 
-- **LR tune trên F1, không trên NLL:** H2 có thể bị confound với LR khác nhau giữa rank. Đã xử lý bằng nhánh LR cố định 2e-4 làm robustness check.
+- **LR tuned on F1, not on NLL:** H2 may be confounded with different LRs across ranks. Handled with the fixed-LR 2e-4 branch as a robustness check.
 
-- **Tune LR 1 seed (đến 2026-10-16):** đang chạy thêm seed 401, 402 để chốt LR per rank. Kết luận "LR tối ưu khác nhau giữa rank" chỉ nên nói khi có 3 seed.
+- **LR tuned with 1 seed (as of 2026-10-16):** seeds 401, 402 are being run to settle the LR per rank. The conclusion "the optimal LR differs between ranks" should only be stated once there are 3 seeds.
 
-- **α = 2r làm rank dính với bước học:** độ nhạy α cần chạy sớm (mức C) để tách ảnh hưởng rank thuần túy khỏi scaling.
+- **α = 2r ties rank to the step size:** the α sensitivity needs to be run early (level C) to separate the pure effect of rank from scaling.
 
 
-## 9. Hạn chế mới phát hiện từ tune seed 400 (2026-10-17)
+## 9. Limitations newly found from tuning seed 400 (2026-10-17)
 
-### 9.1. Lưới LR chạm biên
+### 9.1. The LR grid touches the edge
 
-Kết quả tune seed 400 (thăm dò, 1 seed) cho thấy LR tối ưu nằm ở **biên lưới** cho 4/5 rank:
+The tuning seed 400 result (exploratory, 1 seed) shows that the optimal LR lies at the **grid edge** for 4/5 ranks:
 
-| Rank | Tối ưu | Vị trí |
+| Rank | Optimum | Position |
 |---|---|---|
-| 1 | 2e-4 | trong lưới |
-| 4 | 1e-3 | **biên trên** |
-| 8 | 1e-4 | **biên dưới** |
-| 16 | 1e-4 (sau quy tắc hòa) | **biên dưới** |
-| 32 | 1e-4 | **biên dưới** |
+| 1 | 2e-4 | inside the grid |
+| 4 | 1e-3 | **upper edge** |
+| 8 | 1e-4 | **lower edge** |
+| 16 | 1e-4 (after the tie rule) | **lower edge** |
+| 32 | 1e-4 | **lower edge** |
 
-Hệ quả: nếu không mở rộng lưới, kết luận "rank toàn cục không giúp ích" có thể sai vì lưới chưa bao phủ tối ưu thật của rank cao.
+Consequence: without extending the grid, the conclusion "global rank does not help" could be wrong because the grid does not cover the true optimum for high ranks.
 
-**Xử lý đã đăng ký:** quy tắc mở rộng lưới một bước (5e-5 ở biên dưới, 2e-3 ở biên trên), ghi vào `analysis_plan_v2.0.md` mục 9 ngày 2026-10-17, **trước khi đọc kết quả seed 401–402 và trước R1**. Giới hạn: chỉ mở rộng **một bước**, không lặp.
+**Registered handling:** a one-step grid-extension rule (5e-5 at the lower edge, 2e-3 at the upper edge), recorded in `analysis_plan_v2.0.md` section 9 on 2026-10-17, **before reading the seed 401–402 results and before R1**. Limit: extend by only **one step**, no iteration.
 
-### 9.2. Ba lượt collapse ở seed 400 — tương tác rank × LR
+### 9.2. Three collapsed runs in seed 400 — rank × LR interaction
 
-3/20 lượt tune seed 400 collapse (Macro-F1 calibration ≈ 0,2207, khớp dự đoán lớp đa số):
+3/20 tuning runs of seed 400 collapsed (calibration Macro-F1 ≈ 0.2207, matching majority-class prediction):
 
 | Rank | LR | F1 (cal) | NLL (cal) |
 |---|---|---|---|
-| 16 | 1e-3 | 0,2207 | ~0,837 |
-| 32 | 5e-4 | 0,2207 | ~0,837 |
-| 32 | 1e-3 | 0,2207 | ~0,837 |
+| 16 | 1e-3 | 0.2207 | ~0.837 |
+| 32 | 5e-4 | 0.2207 | ~0.837 |
+| 32 | 1e-3 | 0.2207 | ~0.837 |
 
-Đây là **bằng chứng cho tương tác rank × LR**: với α = 2r, rank cao có biên độ ΔW lớn hơn, không chịu được LR cao. Tương tác này không đăng ký trước cho tune seed 400, nhưng được báo cáo ở mục 7 (Phân tích thứ cấp) của kế hoạch v2.0 với nhãn "khám phá".
+This is **evidence for a rank × LR interaction**: with α = 2r, a high rank has a larger ΔW amplitude and cannot tolerate a high LR. This interaction was not pre-registered for tuning seed 400, but is reported in section 7 (Secondary analyses) of plan v2.0 with the label "exploratory".
 
-**Xử lý:** 3 lượt collapse **giữ** trong bảng tuning và trong trung bình chọn LR (không loại bỏ). Định nghĩa "sập" (cal F1 < 0,25) đăng ký vào mục 9 ngày 2026-10-17, trước R1. Tỷ lệ sập theo (rank, LR) sẽ báo cáo ở phụ lục.
+**Handling:** the 3 collapsed runs are **kept** in the tuning table and in the means used to choose the LR (not removed). The definition of "crash" (cal F1 < 0.25) was registered in section 9 on 2026-10-17, before R1. The crash rate by (rank, LR) will be reported in the appendix.
 
-### 9.3. Định nghĩa "sập" ra đời sau khi chạy seed 400
+### 9.3. The definition of "crash" came after seed 400 was run
 
-Định nghĩa "sập" (< 0,25) được viết khi đã **thấy** 3 lượt collapse ở seed 400 — không phải quy tắc đăng ký từ trước. Đây là điểm yếu của hướng khám phá, không phải của R1.
+The definition of "crash" (< 0.25) was written after **seeing** the 3 collapsed runs of seed 400 — it is not a rule registered beforehand. This is a weakness of the exploratory direction, not of R1.
 
-**Xử lý:** định nghĩa được ghi vào mục 9 của `analysis_plan_v2.0.md` **trước khi chạy R1**, kèm quy tắc xử lý ở R1 (giữ hay bỏ). Seed tune (400–402) là dữ liệu thăm dò, không phải dữ liệu xác nhận; seed R1 (200–215) chưa chạy.
+**Handling:** the definition was recorded in section 9 of `analysis_plan_v2.0.md` **before running R1**, with a handling rule for R1 (keep or drop). The tuning seeds (400–402) are exploratory data, not confirmatory data; the R1 seeds (200–215) had not yet been run.
 
-### 9.4. `--lr_map` patch sau khi biết seed 400
+### 9.4. The `--lr_map` patch after seed 400 was known
 
-`run_pilot.py` thêm `--lr_map` (LR per rank) ngày 2026-10-17, **sau** khi thấy seed 400 có LR tối ưu khác nhau giữa các rank. Đây là hạ tầng kỹ thuật, không phải thay đổi thiết kế — nhưng cần ghi để minh bạch.
+`run_pilot.py` gained `--lr_map` (LR per rank) on 2026-10-17, **after** seeing that seed 400 had different optimal LRs across ranks. This is technical infrastructure, not a design change — but it is recorded for transparency.
 
-**Xử lý:** patch ghi vào CHANGELOG (Cycle 3b, commit `4148c0b`). Kiểm tra: `run_pilot.py` giữ nguyên logic huấn luyện giữa `6ef174b` (chạy seed 400) và các commit sau — chỉ thêm nhánh `if lr_map is not None`, không ảnh hưởng khi `lr_map=None` (backward compat).
+**Handling:** the patch is recorded in the CHANGELOG (Cycle 3b, commit `4148c0b`). Check: `run_pilot.py` keeps the same training logic between `6ef174b` (which ran seed 400) and the later commits — it only adds an `if lr_map is not None` branch, with no effect when `lr_map=None` (backward compat).
 
-### 9.5. Suy biến ma trận ở nhánh robustness của H3 (R1)
+### 9.5. Matrix degeneracy in the H3 robustness branch (R1)
 
-Trong phân tích R1, nhánh robustness của H3 (sử dụng LR cố định 2e-4) gặp hiện tượng `SingularMatrixWarning` (ma trận thiết kế bị rank-deficient), dẫn đến kết quả `F=inf, p=nan`.
+In the R1 analysis, the H3 robustness branch (using a fixed LR of 2e-4) hit a `SingularMatrixWarning` (the design matrix is rank-deficient), resulting in `F=inf, p=nan`.
 
-**Nguyên nhân:** R1 là kết quả của nhánh LR per rank. Do đó, trong file dữ liệu `global_merged.csv`, chỉ có rank 16 là được chạy ở mức LR 2e-4 (theo tuning_decision.json). Các rank khác (1, 4, 8, 32) được chạy ở LR 1e-3, 5e-4, 1e-4, 5e-5. Vì vậy, nhánh LR cố định 2e-4 chỉ có dữ liệu của rank 16, dẫn đến bậc tự do (df) = 0 và không thể ước lượng được hệ số. 
+**Cause:** R1 is the result of the LR-per-rank branch. Therefore, in the data file `global_merged.csv`, only rank 16 was run at LR 2e-4 (per tuning_decision.json). The other ranks (1, 4, 8, 32) were run at LR 1e-3, 5e-4, 1e-4, 5e-5. So the fixed-LR 2e-4 branch only has data for rank 16, giving degrees of freedom (df) = 0 and the coefficient cannot be estimated. 
 
-**Xử lý:** 
-- Đây là hiện tượng **thiếu dữ liệu (missing data)** của nhánh robustness, không phải "sập mô hình hàng loạt". 
-- Nhánh chính của H3 (LR per rank) hoàn toàn vững chắc: F = 9.613, p thô = 0.0023, p_holm = 0.0070.
-- Để khắc phục triệt để trong tương lai, nhánh robustness đủ 5 rank ở LR 2e-4 sẽ được chạy bổ sung (V1 - xem kế hoạch tiếp theo).
-### 9.6. Độ nhạy của FP16 ở ngưỡng biên
+**Handling:** 
+- This is **missing data** in the robustness branch, not a "mass model collapse". 
+- The main H3 branch (LR per rank) is fully solid: F = 9.613, raw p = 0.0023, p_holm = 0.0070.
+- To fix this properly in the future, a robustness branch with all 5 ranks at LR 2e-4 will be run additionally (V1 — see the next plan).
+### 9.6. Sensitivity of FP16 at the boundary
 
-Thí nghiệm V5 (FP32, 1 seed) cho thấy hiện tượng sập ở LR=1e-3 là bản chất của tối ưu hóa. Ở LR=5e-4, Rank 32 ổn định ở FP32. Tuy nhiên, do V5 mới chạy 1 seed (200) so với FP16 (seed 400-402), chưa thể kết luận chắc chắn về tác động của FP16. Cần thêm dữ liệu ghép cặp theo seed (V5b) để xác nhận. Kết quả chính (R1) dùng FP16 với LR an toàn (5e-5) nên không bị ảnh hưởng.
+Experiment V5 (FP32, 1 seed) shows that the collapse at LR=1e-3 is inherent to the optimization. At LR=5e-4, Rank 32 is stable in FP32. However, because V5 has only run 1 seed (200) versus FP16 (seeds 400-402), no firm conclusion about the effect of FP16 can be drawn yet. Seed-paired data (V5b) is needed to confirm. The main result (R1) uses FP16 with a safe LR (5e-5), so it is not affected.
 
-### 9.7. H3 không bền vững với cách chọn LR (Thí nghiệm V1)
+### 9.7. H3 is not robust to how the LR is chosen (Experiment V1)
 
-Kết quả R1 cho thấy H3 có ý nghĩa (p_holm = 0.007) với tương tác rank × epoch. Tuy nhiên, thí nghiệm hậu kiểm V1 (16 lượt, 4 ranks, 3 epochs, LR cố định 2e-4) cho thấy khi LR được cố định, F1 của Rank 8 và 32 hồi phục hoàn toàn (từ 0.805/0.799 lên 0.827/0.842). Điều này chứng tỏ tương tác trong R1 phần lớn là do việc dùng LR của 6 epoch (đã tune) cho 3 epoch. Do đó, câu kết luận đúng là: **H3 không bền vững**. Tương tác rank × epoch phụ thuộc vào cách chọn LR: đảo dấu giữa nhánh LR theo rank (+0.017) và nhánh LR cố định (-0.033).
+The R1 result shows H3 is significant (p_holm = 0.007) with the rank × epoch interaction. However, the post-hoc experiment V1 (16 runs, 4 ranks, 3 epochs, fixed LR 2e-4) shows that when the LR is fixed, the F1 of Rank 8 and 32 recovers completely (from 0.805/0.799 to 0.827/0.842). This shows that the interaction in R1 is largely due to using the 6-epoch (tuned) LR for 3 epochs. Therefore, the correct conclusion is: **H3 is not robust**. The rank × epoch interaction depends on how the LR is chosen: the sign reverses between the LR-per-rank branch (+0.017) and the fixed-LR branch (-0.033).
 
-## EXT-1: hạn chế bổ sung (2026-10-26)
-- So sánh PhoBERT và XLM-R đồng thời thay đổi tokenizer, tách từ, từ vựng, dữ liệu tiền huấn luyện và số tham số; tương tác mô hình × rank (E1) không quy được cho nguyên nhân kiến trúc cụ thể.
-- Hướng hiệu ứng của PhoBERT đã được thấy ở B1/V4 trước khi đăng ký EXT-1; EXT-1 là kiểm tra lặp lại và mở rộng trên lượt chạy mới, không phải phát hiện độc lập.
-- Chỉ một tác vụ (UIT-VSFC sentiment) có đủ quy trình; B2 (AG News) dùng LR cố định.
-- H3 (rank × epoch) chỉ được kiểm cho XLM-R nếu không chạy mức P3 (PhoBERT 3 epoch).
-- Hiệu chuẩn (ECE, temperature scaling) và ΔW cho PhoBERT chỉ có từ lần chạy B1X (logits và ΔW của B1 cũ không được lưu trong repo).
+## EXT-1: additional limitations (2026-10-26)
+- The PhoBERT vs XLM-R comparison changes tokenizer, word segmentation, vocabulary, pre-training data and parameter count simultaneously; the model × rank interaction (E1) cannot be attributed to a specific architectural cause.
+- The direction of the PhoBERT effect had been seen in B1/V4 before EXT-1 was registered; EXT-1 is a replication and extension test on new runs, not an independent discovery.
+- Only one task (UIT-VSFC sentiment) has the full procedure; B2 (AG News) uses a fixed LR.
+- H3 (rank × epoch) is tested only for XLM-R unless level P3 (PhoBERT 3 epochs) is run.
+- Calibration (ECE, temperature scaling) and ΔW for PhoBERT exist only from the B1X run (the logits and ΔW of the old B1 are not saved in the repo).
 
 ## Final Limitations (Post-Review, 2026-11-15)
 - T2 and T3 are post-hoc analyses (not registered). T3 used only 4 seeds, so power is low for effects below 0.02.
@@ -208,14 +208,14 @@ Kết quả R1 cho thấy H3 có ý nghĩa (p_holm = 0.007) với tương tác r
 - AdaLoRA was not tuned for LR; 3 seeds, one configuration. No mechanism claims.
 - The data split is fixed, so test-set noise remains a boundary.
 
-## Cập nhật 2026-11-29 (sau rà soát bản thảo MJCS)
-Các mục dưới đây ghi nhận những chỗ bài báo và OSF đã được sửa sau khi thấy toàn bộ kết quả. Chi tiết và số liệu: `docs/analysis_plan_v2.3.1_amendment_Nov2026.md` và `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`.
+## Update 2026-11-29 (after the MJCS manuscript review)
+The items below record where the paper and OSF were corrected after seeing all the results. Details and numbers: `docs/analysis_plan_v2.3.1_amendment_Nov2026.md` and `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`.
 
-- **Near-duplicate:** `code/analyze_v7_drop_dup.py` (char_wb 3-5 gram, cosine ≥ 0.95 với tập train) cho 60/1.599 mẫu test (3.75%), còn 1.539; đây là tập dùng cho phân tích độ nhạy. Kế hoạch v2.0 mục 9 và `near_dup_vsfc.json` ghi 3.81% (61 mẫu) từ một lần quét khác; chênh một mẫu chưa giải thích được. Trên tập 1.539, trung bình Macro-F1 theo rank (1, 4, 8, 16, 32) là 0.8356, 0.8430, 0.8313, 0.8379, 0.8325 (tổng hiệu ứng theo độ dốc ≈ −0.0037). Khoảng CI 90% two-level trên tập này (`code/analyze_h1_two_level.py`, 2.000 lần lặp, seed 12345): [−0.0147, +0.0070]; trên 1.599 mẫu: [−0.0139, +0.0070]. Chi tiết ở `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`.
-- **Bootstrap two-level cho H1 là post hoc.** Kế hoạch chỉ đăng ký bootstrap two-level cho E1 (v2.1).
-- **Nhánh LR tốt nhì của XLM-R (điều kiện bền 1 của kế hoạch v2.0 mục 4):** tổng hiệu ứng F1 +0.0417 (CI 90% [+0.0043, +0.0791]), NLL −0.0165 (CI 90% [−0.0535, +0.0205]). H1 không giữ nguyên kết luận ở nhánh này. Nguyên nhân chính: rank 1 ở LR 2e-3 chỉ đạt 0.801 so với 0.838 ở LR đã chọn; rank 4–32 nằm trong 0.840–0.847, không có xu hướng đơn điệu. Kết luận về rank vì vậy có điều kiện theo bản đồ LR.
-- **Nhánh LR cố định và nhánh LR tốt nhì** được nêu trong kế hoạch như kiểm tra độ bền, không phải kiểm định đã đăng ký.
-- **EXT-1 chưa có trên OSF đến 2026-11-29.** `analysis_plan_v2.1_extension.md` (soạn 2026-10-26 trong repo) và các dòng ngày 2026-10-17 và 2026-10-26 của mục 9 v2.0 chỉ được tải lên OSF ngày 2026-11-29. Vì vậy E1–E3 không phải preregistered theo nghĩa chặt; ngày soạn chỉ kiểm chứng được qua lịch sử commit. Tác giả đã thấy kết quả B1/V4 của PhoBERT trước EXT-1, nên E1 là kiểm tra lặp lại và mở rộng.
-- **Quy tắc mở rộng lưới LR một bước** ghi ngày 2026-10-17, sau khi thấy seed 400 và trước seed 401–402; bản v2.0 trên OSF (2026-10-16) không có dòng này.
-- **Sửa lỗi bản thảo:** Bảng 3 (tổng Neutral F1 6 epoch = −0.0098; tổng Macro-F1 3 epoch = −0.0202); Bảng 6B (F1 XLM-R = 0.8389); "1–2 mẫu neutral" thành "khoảng 3".
-- **Việc còn mở:** đối chiếu số lượt "α check" ở Bảng 9 (ghi 4 lượt, thiết kế 6 lượt).
+- **Near-duplicates:** `code/analyze_v7_drop_dup.py` (char_wb 3-5 gram, cosine ≥ 0.95 with the train set) gives 60/1,599 test samples (3.75%), leaving 1,539; this is the set used for the sensitivity analysis. Plan v2.0 section 9 and `near_dup_vsfc.json` record 3.81% (61 samples) from a different scan; the one-sample difference is unexplained. On the 1,539 set, the mean Macro-F1 by rank (1, 4, 8, 16, 32) is 0.8356, 0.8430, 0.8313, 0.8379, 0.8325 (total slope-based effect ≈ −0.0037). The 90% two-level CI on this set (`code/analyze_h1_two_level.py`, 2,000 iterations, seed 12345): [−0.0147, +0.0070]; on 1,599 samples: [−0.0139, +0.0070]. Details in `docs/analysis_plan_v2.3.2_amendment_Nov2026.md`.
+- **The two-level bootstrap for H1 is post hoc.** The plan only registered a two-level bootstrap for E1 (v2.1).
+- **XLM-R second-best-LR branch (robustness condition 1 of plan v2.0 section 4):** total F1 effect +0.0417 (90% CI [+0.0043, +0.0791]), NLL −0.0165 (90% CI [−0.0535, +0.0205]). H1 does not keep its conclusion in this branch. Main cause: rank 1 at LR 2e-3 only reaches 0.801 versus 0.838 at the chosen LR; ranks 4–32 lie within 0.840–0.847 with no monotone trend. The conclusion about rank is therefore conditional on the LR map.
+- **The fixed-LR and second-best-LR branches** are described in the plan as robustness checks, not registered tests.
+- **EXT-1 was not on OSF until 2026-11-29.** `analysis_plan_v2.1_extension.md` (drafted 2026-10-26 in the repo) and the 2026-10-17 and 2026-10-26 lines of section 9 of v2.0 were only uploaded to OSF on 2026-11-29. Therefore E1–E3 are not preregistered in the strict sense; the drafting date can only be verified through the commit history. The author had seen the PhoBERT B1/V4 results before EXT-1, so E1 is a replication and extension test.
+- **The one-step LR grid-extension rule** is dated 2026-10-17, after seeing seed 400 and before seeds 401–402; the v2.0 version on OSF (2026-10-16) does not have this line.
+- **Manuscript corrections:** Table 3 (total Neutral F1 at 6 epochs = −0.0098; total Macro-F1 at 3 epochs = −0.0202); Table 6B (XLM-R F1 = 0.8389); "1–2 neutral samples" changed to "about 3".
+- **Still open:** reconcile the number of "α check" runs in Table 9 (recorded 4 runs, designed 6).

@@ -1,8 +1,8 @@
-﻿"""Reliability + ECE cho 5 rank x 2 encoder, 16 seed moi o.
+﻿"""Reliability + ECE for 5 ranks x 2 encoders, 16 seeds per cell.
 
-Fit temperature TREN CALIBRATION split (cal_logits/cal_gold), bao ECE tren
-TEST split (eval_logits/eval_gold). Moi seed fit T rieng; bao mean +- SD
-tren 16 seed. Reliability diagram ve cho seed co ECE_raw trung vi.
+Fit temperature on the CALIBRATION split (cal_logits/cal_gold), report ECE on the
+TEST split (eval_logits/eval_gold). Each seed fits its own T; report mean +- SD
+over 16 seeds. The reliability diagram is drawn for the seed with the median ECE_raw.
 
 Outputs:
   figures/fig_reliability_all_ranks.png/.pdf
@@ -129,7 +129,7 @@ def main():
                 row[k + "_mean"], row[k + "_sd"] = m, sd
             summary_rows.append(row)
 
-            # reliability diagram: seed có ECE_raw trung vị
+            # reliability diagram: the seed with the median ECE_raw
             med = sorted(seeds, key=lambda s: s["ece_raw"])[len(seeds) // 2]
             d = np.load(seed_files(model, rank)[seeds.index(med)])
             p_raw = softmax(d["eval_logits"].astype(np.float64))

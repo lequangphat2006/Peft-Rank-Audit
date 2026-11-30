@@ -6,7 +6,7 @@ Pre-registered:
 - Mixed model: NLL ~ log2(rank) * C(module) + (1|seed)
 - Categorical check: NLL ~ C(rank) * C(module) + (1|seed)
 - TOST δ_F1 = 0.01, δ_NLL = 0.02
-- CI: t-based, không bootstrap
+- CI: t-based, no bootstrap
 """
 import sys, io
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
@@ -173,7 +173,7 @@ def main():
                                   data=df, groups=df['seed'])
         res_nll_cat = md_nll_cat.fit(reml=True)
         print('\nMixed model on NLL (categorical rank):')
-        # Chỉ in interaction terms
+        # Print interaction terms only
         for k, v in res_nll_cat.params.items():
             if 'C(rank)' in k and 'C(module)' in k:
                 p = res_nll_cat.pvalues[k]
@@ -185,7 +185,7 @@ def main():
         }
     except ImportError:
         print('statsmodels not installed. Skipping mixed model.')
-        print('Cài: pip install --user statsmodels')
+        print('Install: pip install --user statsmodels')
 
     if args.out:
         with open(args.out, 'w', encoding='utf-8') as f:

@@ -15,8 +15,8 @@ for model, csv_file in [("PhoBERT", "results/ext/phobert/tune_all.csv"), ("XLM-R
         plt.title(f"F1 Heatmap: {model} (Rank × LR)")
         plt.xlabel("LoRA Rank")
         plt.ylabel("Learning Rate")
-        plt.gca().invert_yaxis() # LR thấp lên trên
+        plt.gca().invert_yaxis() # lower LR at the top
         plt.tight_layout()
         plt.savefig(f"results/ext/figures/heatmap_{model}.png", dpi=300)
         plt.close()
-        print(f"Đã lưu heatmap cho {model}!")
+        print(f"Saved heatmap for {model}!")

@@ -1,4 +1,4 @@
-﻿# Data (không push)
+﻿# Data (do not push)
 data/raw/
 data/vsfc_sent/
 !data/.gitkeep
@@ -33,7 +33,7 @@ Thumbs.db
 .env
 .env.local
 
-# Results raw (chỉ giữ merged)
+# Raw results (keep only the merged ones)
 results/**/raw/
 
 # Large artifacts (never push)

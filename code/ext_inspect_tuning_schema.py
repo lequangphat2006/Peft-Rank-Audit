@@ -1,4 +1,4 @@
-﻿"""In header + 2 dong dau cua moi file tuning de biet schema."""
+﻿"""Print the header + first 2 rows of each tuning file to learn the schema."""
 import os, csv, json
 
 FILES = [

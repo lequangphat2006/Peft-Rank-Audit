@@ -1,11 +1,11 @@
-﻿""""""Merge nhiều session results thành một file.""""""
+"""Merge multiple session results into one file."""
 import pandas as pd
 import glob
 import sys
 
 files = sorted(glob.glob('results/pilot/results_C1_session*.csv'))
 if not files:
-    print('Không tìm thấy file session')
+    print('Session files not found')
     sys.exit(1)
 
 print(f'Merging {len(files)} files:')

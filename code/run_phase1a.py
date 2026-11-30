@@ -1,17 +1,17 @@
 """
-run_phase1a.py - Wrapper chay R1 dot 1 (Giai doan 1a) tren 2 GPU Kaggle.
+run_phase1a.py - Wrapper that runs R1 batch 1 (Phase 1a) on 2 Kaggle GPUs.
 
-Chay 2 tien trinh song song (moi GPU mot shard), gop CSV thanh global_merged.csv.
+Runs 2 processes in parallel (one shard per GPU), merges the CSVs into global_merged.csv.
 
-Dung:
+Usage:
     python code/run_phase1a.py ^
         --data_dir /kaggle/input/datasets/lequangphat260206/peft-data ^
         --out_dir  /kaggle/working/results/global
 
-Hoac gioi han seeds:
+Or limit the seeds:
     python code/run_phase1a.py ... --seeds 200 201 202 203 204 205 206 207
 
-Xem docs/analysis_plan_v2.0.md muc 2.1, 6; docs/roadmap_v2.md muc 4.
+See docs/analysis_plan_v2.0.md sections 2.1, 6; docs/roadmap_v2.md section 4.
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def build_cmd(args, shard: str, out_csv: str) -> list:
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Chay R1 dot 1 (Giai doan 1a) tren 2 GPU Kaggle."
+        description="Run R1 batch 1 (Phase 1a) on 2 Kaggle GPUs."
     )
     p.add_argument("--runner", default="/kaggle/working/code/code/run_pilot.py")
     p.add_argument("--workdir", default="/kaggle/working/code/code")
@@ -60,7 +60,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--seeds", type=int, nargs="+",
                    default=[200, 201, 202, 203, 204, 205, 206, 207])
     p.add_argument("--lr", default="2e-4",
-                   help="Fallback khi chua co --lr_decision")
+                   help="Fallback when --lr_decision is absent")
     p.add_argument("--precision", default="fp16")
     p.add_argument("--eval_file", default="test.csv")
     p.add_argument("--cal_file", default="calibration.csv")
@@ -80,7 +80,7 @@ def main() -> int:
     print("[phase1a] ranks     =", args.ranks)
     print("[phase1a] epochs    =", args.epochs)
     print("[phase1a] precision =", args.precision)
-    print("[phase1a] ky vong   =", expected, "luot tren", args.n_gpu, "GPU")
+    print("[phase1a] expected   =", expected, "runs on", args.n_gpu, "GPU")
 
     procs = []
     t0 = time.time()
@@ -114,10 +114,10 @@ def main() -> int:
             print("[phase1a] {}: {} rows".format(out_csv.name, len(df)))
             dfs.append(df)
         else:
-            print("[phase1a] CANH BAO: {} khong ton tai".format(out_csv))
+            print("[phase1a] WARNING: {} does not exist".format(out_csv))
 
     if not dfs:
-        print("[phase1a] Khong co CSV de gop. Thoat voi ma 1.")
+        print("[phase1a] No CSV to merge. Exiting with code 1.")
         return 1
 
     merged = pd.concat(dfs, ignore_index=True)
@@ -126,21 +126,21 @@ def main() -> int:
         merged = merged.drop_duplicates(subset="run_id", keep="last")
         dropped = before - len(merged)
         if dropped:
-            print("[phase1a] Bo {} run_id trung (giu ban cuoi)".format(dropped))
+            print("[phase1a] Dropped {} duplicate run_id (keeping the last)".format(dropped))
 
     merged_path = out_dir / "global_merged.csv"
     merged.to_csv(merged_path, index=False)
-    print("[phase1a] Da luu {}: {} rows (ky vong {})".format(
+    print("[phase1a] Saved {}: {} rows (expected {})".format(
         merged_path, len(merged), expected))
 
     if any(rc != 0 for rc in exit_codes.values()):
-        print("[phase1a] Mot so tien trinh thoat khac 0:", exit_codes)
+        print("[phase1a] Some processes exited non-zero:", exit_codes)
     if len(merged) < expected:
-        print("[phase1a] CANH BAO: thieu {} luot. Chay lai lenh de resume "
-              "(run_id giup bo qua luot da xong).".format(expected - len(merged)))
+        print("[phase1a] WARNING: missing {} runs. Re-run the command to resume "
+              "(run_id lets it skip completed runs).".format(expected - len(merged)))
         return 2
 
-    print("[phase1a] Xong, du luot.")
+    print("[phase1a] Done, all runs complete.")
     return 0
 
 

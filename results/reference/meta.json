@@ -4,5 +4,5 @@
  "gpu": "Tesla T4",
  "precision": "fp16",
  "torchao_removed": true,
- "notes": "Reference baselines + preflight LR sweep. Full FT d\u00f9ng LR=2e-5 (LR 2e-4 collapse)."
+ "notes": "Reference baselines + preflight LR sweep. Full FT uses LR=2e-5 (LR 2e-4 collapses)."
 }

@@ -1,11 +1,11 @@
-"""ext_calibration.py - hiệu chuẩn (temperature scaling + ECE) cho cả hai mô hình từ logits đã lưu.
+"""ext_calibration.py - calibration (temperature scaling + ECE) for both models from saved logits.
 
-Dự án nói về "khả năng phân biệt VÀ hiệu chuẩn". analyze_global.py đã có temperature_scale cho R1
-(thăm dò); script này dùng lại đúng hàm đó cho PhoBERT và XLM-R rồi so sánh hai mô hình.
-T được ước lượng trên calibration.csv, đánh giá trên test (không rò rỉ).
+The project is about "discrimination AND calibration". analyze_global.py already has temperature_scale for R1
+(exploratory); this script reuses exactly that function for PhoBERT and XLM-R and then compares the two models.
+T is estimated on calibration.csv and evaluated on test (no leakage).
 
-Đầu ra: bảng theo (mô hình, rank): T, NLL sau chỉnh nhiệt, ECE (15 bin); tổng hiệu ứng rank của từng seed
-cho NLL_ts và ECE, và hiệu giữa hai mô hình (Welch). Tất cả là THĂM DÒ (không thuộc họ Holm).
+Output: table by (model, rank): T, NLL after temperature scaling, ECE (15 bins); per-seed total rank effect
+for NLL_ts and ECE, and the difference between the two models (Welch). Everything is EXPLORATORY (not in the Holm family).
 
   python code/ext_calibration.py \
     --csv_p results/ext/phobert/B1_ext_merged.csv --lr_map_p results/ext/phobert/phobert_lr_map_v2.json \
@@ -27,7 +27,7 @@ def summarize(csv, lr_map, logits_dir, ranks, epochs=6):
     df = select_branch(df[(df["epochs"] == epochs) & df["rank"].isin(ranks)], load_lr_map(lr_map))
     ts = temperature_scale(logits_dir, df[["run_id", "seed", "rank"]])
     if ts.empty:
-        raise SystemExit(f"không tìm thấy logits trong {logits_dir}")
+        raise SystemExit(f"no logits found in {logits_dir}")
     return df.merge(ts, on="run_id")
 
 
@@ -46,12 +46,12 @@ def main():
             continue
         m = summarize(getattr(a, f"csv_{tag}"), getattr(a, f"lr_map_{tag}"), getattr(a, f"logits_{tag}"), a.ranks, a.epochs)
         tab = m.groupby("rank")[["T", "nll", "nll_ts", "ece_ts", "macro_f1"]].mean().round(4)
-        print(f"\n=== {name}: nhiệt độ T, NLL, NLL sau chỉnh nhiệt, ECE (n={m['seed'].nunique()} seed) ===")
+        print(f"\n=== {name}: temperature T, NLL, NLL after temperature scaling, ECE (n={m['seed'].nunique()} seeds) ===")
         print(tab.to_string())
         res[name] = tab.reset_index().to_dict(orient="records")
         eff[name] = {y: per_seed_effects(m, y, a.ranks)[0] for y in ("nll_ts", "ece_ts")}
     if len(eff) == 2:
-        print("\n=== Hiệu giữa hai mô hình của tổng hiệu ứng rank (PhoBERT - XLM-R) ===")
+        print("\n=== Difference between the two models in the total rank effect (PhoBERT - XLM-R) ===")
         res["difference"] = {}
         for y in ("nll_ts", "ece_ts"):
             w = welch(eff["PhoBERT"][y]["total"], eff["XLM-R"][y]["total"])

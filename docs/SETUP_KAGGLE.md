@@ -1,33 +1,33 @@
-# Setup Kaggle — checklist cho MỌI session mới
+# Kaggle setup — checklist for EVERY new session
 
-Cập nhật: 2026-10-16. Áp dụng cho mọi notebook Kaggle, mọi tài khoản.
+Updated: 2026-10-16. Applies to every Kaggle notebook, every account.
 
-**Đọc mục 1 trước khi chạy bất cứ cell nào.**
+**Read section 1 before running any cell.**
 
 OSF Pre-registration: https://osf.io/a2mn5/ · DOI: 10.17605/OSF.IO/A2MN5
 
 ---
 
-## 0. Cấu hình notebook (Settings cột phải)
+## 0. Notebook configuration (Settings, right column)
 
-| Mục | Giá trị |
+| Item | Value |
 |---|---|
 | Accelerator | GPU T4 ×2 |
-| Internet | On (BẮT BUỘC — kiểm tra mỗi session mới) |
+| Internet | On (REQUIRED — check in every new session) |
 | Persistence | Files only |
 | Add Data | `lequangphat260206/peft-data` |
 
 ---
 
-## 1. BẮT BUỘC — Gỡ torchao trước khi chạy
+## 1. REQUIRED — Remove torchao before running
 
-Kaggle image cài sẵn torchao 0.10.0. Peft 0.20.0 yêu cầu torchao ≥ 0.16 khi import, nên nếu giữ nguyên phiên bản cũ thì mọi lần `get_peft_model` sẽ crash với:
+The Kaggle image comes with torchao 0.10.0 preinstalled. Peft 0.20.0 requires torchao ≥ 0.16 at import time, so if the old version is kept, every `get_peft_model` call will crash with:
 
 ```text
 ImportError: Found an incompatible version of torchao. Found version 0.10.0, but only versions above 0.16.0 are supported
 ```
 
-Chạy cell này **ĐẦU TIÊN** ở mỗi session mới:
+Run this cell **FIRST** in every new session:
 
 ```python
 import subprocess
@@ -40,21 +40,21 @@ r2 = subprocess.run(["python","-c",
 print(r2.stdout, r2.stderr)
 ```
 
-Kỳ vọng: `Successfully uninstalled torchao-0.10.0` và `torchao present: False`.
+Expected: `Successfully uninstalled torchao-0.10.0` and `torchao present: False`.
 
-### Tại sao gỡ mà không nâng cấp?
+### Why uninstall instead of upgrade?
 
-- Peft chỉ cần torchao khi bật quantization (`load_in_4bit` / `load_in_8bit`). Dự án này không dùng.
-- Nâng cấp torchao nặng (~500 MB download) và có thể xung đột với torch 2.11.
-- Gỡ 0.10.0 mất ~5 giây và không phá gì khác.
+- Peft only needs torchao when quantization is enabled (`load_in_4bit` / `load_in_8bit`). This project does not use it.
+- Upgrading torchao is heavy (~500 MB download) and may conflict with torch 2.11.
+- Removing 0.10.0 takes ~5 seconds and breaks nothing else.
 
-> **Lưu ý:** Session Kaggle mới sẽ cài lại torchao 0.10.0. Phải chạy lại cell này mỗi lần restart.
+> **Note:** A new Kaggle session reinstalls torchao 0.10.0. You must re-run this cell on every restart.
 
 ---
 
-## 2. Kiểm tra môi trường chuẩn
+## 2. Standard environment check
 
-Chạy sau cell gỡ torchao:
+Run after the torchao-removal cell:
 
 ```python
 import torch, transformers, peft
@@ -64,10 +64,10 @@ print(f"peft         : {peft.__version__}")
 print(f"CUDA         : {torch.version.cuda}")
 print(f"GPU          : {torch.cuda.get_device_name(0)}")
 print(f"SM           : {torch.cuda.get_device_capability(0)}")
-print(f"bf16 flag    : {torch.cuda.is_bf16_supported()} (BUG trên T4: luôn True dù SM 7.5)")
+print(f"bf16 flag    : {torch.cuda.is_bf16_supported()} (BUG on T4: always True despite SM 7.5)")
 ```
 
-Kỳ vọng (Kaggle 2026-10):
+Expected (Kaggle 2026-10):
 
 ```text
 torch        : 2.11.0+cu128
@@ -76,10 +76,10 @@ peft         : 0.20.0
 CUDA         : 12.8
 GPU          : Tesla T4
 SM           : (7, 5)
-bf16 flag    : True   (nhưng là bug, T4 KHÔNG có bf16 gốc)
+bf16 flag    : True   (but it is a bug, the T4 has NO native bf16)
 ```
 
-Nếu peft ≠ 0.20.0 → cài lại: `pip install "peft==0.20.0"`.
+If peft ≠ 0.20.0 → reinstall: `pip install "peft==0.20.0"`.
 
 ---
 
@@ -99,19 +99,19 @@ print(subprocess.run(["git","log","--oneline","-3"], capture_output=True, text=T
 print(subprocess.run(["git","tag"], capture_output=True, text=True).stdout)
 ```
 
-**Lưu ý:** code nằm ở `/kaggle/working/code/code/` (double `code/`).
+**Note:** the code lives in `/kaggle/working/code/code/` (double `code/`).
 
 - Repo root: `/kaggle/working/code/`
 - Python scripts: `/kaggle/working/code/code/run_pilot.py`
 - Docs: `/kaggle/working/code/docs/`
 
-Khi gọi `run_pilot.py` từ subprocess, dùng `cwd="/kaggle/working/code/code"` hoặc đường dẫn đầy đủ.
+When calling `run_pilot.py` from a subprocess, use `cwd="/kaggle/working/code/code"` or full paths.
 
-Xác nhận tag: phải thấy `analysis-plan-v2.0` và `osf-preregistered-v2.0` trong output `git tag`.
+Confirm the tags: you must see `analysis-plan-v2.0` and `osf-preregistered-v2.0` in the `git tag` output.
 
 ---
 
-## 4. Kiểm tra data mount
+## 4. Check the data mount
 
 ```python
 import os
@@ -123,35 +123,35 @@ for f in ["train.csv","calibration.csv","test.csv"]:
     print(f"{f}: {os.path.getsize(p)/1e6:.2f} MB")
 ```
 
-Kỳ vọng: 3 file với kích thước ~1 MB, ~0.13 MB, ~0.13 MB.
+Expected: 3 files of ~1 MB, ~0.13 MB, ~0.13 MB.
 
 ---
 
-## 5. Lỗi thường gặp và cách xử lý
+## 5. Common errors and fixes
 
-| Lỗi | Nguyên nhân | Fix |
+| Error | Cause | Fix |
 |---|---|---|
-| `fatal: Unable to read current working directory` | CWD trỏ vào thư mục đã xóa | `os.chdir("/kaggle/working")` ở đầu mọi cell |
-| `Could not resolve host: github.com` | Internet chưa bật | Bật Internet trong Settings |
-| `ImportError: torchao 0.10.0...` | Quên gỡ torchao | Chạy lại cell mục 1 |
-| `No module named 'rankcap'` | Chưa `sys.path.insert` hoặc clone sai | `sys.path.insert(0, "/kaggle/working/code/code")` |
-| `FileNotFoundError: train.csv` | `DATA_DIR` sai | Dùng đường dẫn đầy đủ ở mục 4 |
-| `CUDA out of memory` | Batch quá lớn | Giảm `--batch_size 16` hoặc `--max_len 96` |
-| Notebook tự reset giữa chừng | Session hết hạn (12h) | Lưu `/kaggle/working/results` ra Dataset trước khi hết giờ |
-| Tag `analysis-plan-v2.0` không thấy | Clone code cũ | `shutil.rmtree` + clone lại |
+| `fatal: Unable to read current working directory` | CWD points to a deleted folder | `os.chdir("/kaggle/working")` at the start of every cell |
+| `Could not resolve host: github.com` | Internet is not on | Turn on Internet in Settings |
+| `ImportError: torchao 0.10.0...` | Forgot to remove torchao | Re-run the section 1 cell |
+| `No module named 'rankcap'` | Missing `sys.path.insert` or wrong clone | `sys.path.insert(0, "/kaggle/working/code/code")` |
+| `FileNotFoundError: train.csv` | Wrong `DATA_DIR` | Use the full path from section 4 |
+| `CUDA out of memory` | Batch too large | Reduce to `--batch_size 16` or `--max_len 96` |
+| Notebook resets midway | Session expired (12h) | Save `/kaggle/working/results` to a Dataset before time runs out |
+| Tag `analysis-plan-v2.0` not visible | Cloned old code | `shutil.rmtree` + clone again |
 
 ---
 
-## 6. Template cell 0 — copy vào đầu mọi notebook
+## 6. Cell 0 template — copy to the top of every notebook
 
 ```python
-# === CELL 0: SETUP BẮT BUỘC (chạy đầu tiên) ===
+# === CELL 0: REQUIRED SETUP (run first) ===
 import os, subprocess, sys, shutil
 
-# 1. Gỡ torchao (xung đột với peft 0.20.0)
+# 1. Remove torchao (conflicts with peft 0.20.0)
 subprocess.run(["pip","uninstall","-y","torchao"], capture_output=True, text=True)
 
-# 2. Chdir về thư mục hợp lệ
+# 2. Chdir to a valid directory
 os.chdir("/kaggle/working")
 
 # 3. Clone code
@@ -161,71 +161,71 @@ subprocess.run(["git","clone","https://github.com/lequangphat2006/Peft-Rank-Audi
 os.chdir(CODE_DIR)
 sys.path.insert(0, os.path.join(CODE_DIR, "code"))
 
-# 4. Kiểm tra
+# 4. Check
 import torch, transformers, peft
 print(f"torch={torch.__version__} transformers={transformers.__version__} peft={peft.__version__}")
 print(f"GPU={torch.cuda.get_device_name(0)} SM={torch.cuda.get_device_capability(0)}")
 print(subprocess.run(["git","log","--oneline","-1"], capture_output=True, text=True).stdout.strip())
 print("Tags:", subprocess.run(["git","tag"], capture_output=True, text=True).stdout.split())
-print("Setup done. Sẵn sàng chạy job.")
+print("Setup done. Ready to run jobs.")
 ```
 
-Chạy cell này xong là môi trường sẵn sàng. Mọi cell tiếp theo có thể gọi `run_pilot.py` với `cwd="/kaggle/working/code/code"`.
+Once this cell has run, the environment is ready. Every following cell can call `run_pilot.py` with `cwd="/kaggle/working/code/code"`.
 
 ---
 
-## 7. Nhiều tài khoản Kaggle — lưu ý phân chia
+## 7. Multiple Kaggle accounts — splitting notes
 
-Khi chạy song song nhiều account, phải đảm bảo mỗi account chạy đúng shard, không trùng seed:
+When running multiple accounts in parallel, make sure each account runs the right shard, with no duplicated seeds:
 
-| Account | Shard | Seeds | Ghi chú |
+| Account | Shard | Seeds | Notes |
 |---|---|---|---|
 | A | `--shard 0/4` | 200–203 | |
 | B | `--shard 1/4` | 204–207 | |
 | C | `--shard 2/4` | 208–211 | |
 | D | `--shard 3/4` | 212–215 | |
 
-**Quan trọng:**
+**Important:**
 
-- Mỗi account dùng file output riêng (`/kaggle/working/global_gpu_a.csv`, v.v.)
-- Sau khi xong mỗi account, tải về máy local, gộp bằng `pd.concat` ở local
-- Không chạy 2 account với cùng shard — sẽ ra kết quả trùng
-- `run_id` bao gồm seed, nên gộp không bị collision
+- Each account uses its own output file (`/kaggle/working/global_gpu_a.csv`, etc.)
+- After each account finishes, download to local and merge with `pd.concat` locally
+- Do not run 2 accounts with the same shard — it will produce duplicate results
+- `run_id` includes the seed, so merging has no collisions
 
-Kiểm tra hạn mức: mỗi account mới có ~30 GPU-giờ/tuần. 4 account → ~120 GPU-giờ/tuần, đủ chạy Phase 1 (~28 GPU-giờ) trong 1 tuần.
-
----
-
-## 8. Checklist trước khi bắt đầu chạy thí nghiệm thật
-
-- [ ] Đã chạy cell gỡ torchao (mục 1)
-- [ ] Đã xác nhận môi trường (mục 2): torch 2.11, transformers 5.16, peft 0.20
-- [ ] Đã clone code và thấy commit hash đúng (mục 3)
-- [ ] Đã mount data và kiểm tra 3 file (mục 4)
-- [ ] `analysis_plan_v2.0.md` có tag `analysis-plan-v2.0` (không chỉ draft) trước khi chạy R1
-- [ ] File output dùng tên riêng cho mỗi shard/account
-- [ ] Có kế hoạch lưu kết quả ra Dataset trong vòng 12h (session limit)
-- [x] OSF pre-registration đã public: https://osf.io/a2mn5/ (DOI: 10.17605/OSF.IO/A2MN5)
+Check the quota: each new account has ~30 GPU-hours/week. 4 accounts → ~120 GPU-hours/week, enough to run Phase 1 (~28 GPU-hours) in 1 week.
 
 ---
 
-## 9. Khi session bị ngắt giữa chừng
+## 8. Checklist before starting the real experiments
 
-Kaggle session tối đa 12 giờ. Nếu job bị cắt:
-
-1. Vào notebook, **Save Version** để lưu `/kaggle/working` hiện tại
-2. Output mới sẽ nằm ở `/kaggle/working/results/...` — tải về máy
-3. Mở session mới, chạy cell 0 (setup)
-4. Copy file CSV đã chạy một phần vào `/kaggle/working/results/` trước khi chạy lại
-5. Chạy lại cùng lệnh — `run_pilot.py` đọc file `--out` đã có và bỏ qua lượt đã xong (resume theo `run_id`)
-
-Xem thêm: `docs/workflow.md` mục "Khi Kaggle bị ngắt".
+- [ ] Ran the torchao-removal cell (section 1)
+- [ ] Confirmed the environment (section 2): torch 2.11, transformers 5.16, peft 0.20
+- [ ] Cloned the code and saw the correct commit hash (section 3)
+- [ ] Mounted the data and checked the 3 files (section 4)
+- [ ] `analysis_plan_v2.0.md` has the tag `analysis-plan-v2.0` (not just a draft) before running R1
+- [ ] Output files use a separate name for each shard/account
+- [ ] Have a plan to save results to a Dataset within 12h (session limit)
+- [x] OSF pre-registration is public: https://osf.io/a2mn5/ (DOI: 10.17605/OSF.IO/A2MN5)
 
 ---
 
-## 10. Các cell chạy chuẩn
+## 9. When a session is interrupted midway
 
-### 10.1. Tune LR theo rank (Phase 1, seed 400–402)
+A Kaggle session lasts at most 12 hours. If a job is cut off:
+
+1. Go to the notebook and **Save Version** to keep the current `/kaggle/working`
+2. The new output will be in `/kaggle/working/results/...` — download it
+3. Open a new session and run cell 0 (setup)
+4. Copy the partially completed CSV files into `/kaggle/working/results/` before re-running
+5. Re-run the same command — `run_pilot.py` reads the existing `--out` file and skips finished runs (resume by `run_id`)
+
+See also: `docs/workflow.md` section "When Kaggle is interrupted".
+
+---
+
+## 10. Standard run cells
+
+### 10.1. Tune LR by rank (Phase 1, seeds 400–402)
 
 ```python
 import os, subprocess, time
@@ -271,10 +271,10 @@ for gpu, p, out, log in procs:
 dfs = [pd.read_csv(f"{OUT_DIR}/tuning_gpu{g}.csv") for g in (0, 1)]
 merged = pd.concat(dfs, ignore_index=True)
 merged.to_csv(f"{OUT_DIR}/tuning.csv", index=False)
-print(f"\ntuning.csv: {len(merged)} rows (kỳ vọng 60)")
+print(f"\ntuning.csv: {len(merged)} rows (expected 60)")
 ```
 
-### 10.2. R1 xác nhận (Phase 2, seed 200–215)
+### 10.2. R1 confirmatory (Phase 2, seeds 200–215)
 
 ```python
 import os, subprocess, time
@@ -321,10 +321,10 @@ for gpu, p, out, log in procs:
 dfs = [pd.read_csv(f"{OUT_DIR}/global_gpu{g}.csv") for g in (0, 1)]
 merged = pd.concat(dfs, ignore_index=True)
 merged.to_csv(f"{OUT_DIR}/global_merged.csv", index=False)
-print(f"\nglobal_merged.csv: {len(merged)} rows (kỳ vọng 80 cho đợt 1)")
+print(f"\nglobal_merged.csv: {len(merged)} rows (expected 80 for batch 1)")
 ```
 
-### 10.3. Phân tích H1–H3
+### 10.3. H1–H3 analysis
 
 ```python
 import subprocess, os
@@ -343,8 +343,8 @@ print(r.stdout)
 if r.stderr: print("STDERR:", r.stderr)
 ```
 
-### 10.4. Save Version cuối session
+### 10.4. Save Version at the end of the session
 
-1. Bấm **Save Version** góc phải
-2. Chọn **Save & Run All (Commit)**
-3. Vào tab **Output** → tải file kết quả cần thiết
+1. Click **Save Version** in the top-right corner
+2. Choose **Save & Run All (Commit)**
+3. Go to the **Output** tab → download the needed result files

@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# run_ext_phobert.sh - chạy phần mở rộng EXT-1 (PhoBERT 5 rank x 16 seed, quy trình LR giống XLM-R) theo từng giai đoạn.
+# run_ext_phobert.sh - runs the EXT-1 extension (PhoBERT 5 ranks x 16 seeds, same LR procedure as XLM-R) stage by stage.
 #
-# Cách dùng (từ thư mục gốc repo, trên Kaggle hoặc máy có GPU):
-#   export DATA_P=/kaggle/input/peft-data/vsfc_sent_phobert      # văn bản đã TÁCH TỪ (text_seg)
-#   export DATA_X=/kaggle/input/peft-data/vsfc_sent              # văn bản gốc cho XLM-R
-#   export NGPU=2                                                # số GPU (mặc định 2)
-#   bash scripts/run_ext_phobert.sh <giai_đoạn>
+# Usage (from the repo root, on Kaggle or a machine with a GPU):
+#   export DATA_P=/kaggle/input/peft-data/vsfc_sent_phobert      # WORD-SEGMENTED text (text_seg)
+#   export DATA_X=/kaggle/input/peft-data/vsfc_sent              # original text for XLM-R
+#   export NGPU=2                                                # number of GPUs (default 2)
+#   bash scripts/run_ext_phobert.sh <stage>
 #
-# Giai đoạn theo đúng thứ tự (mỗi giai đoạn có cơ chế resume theo run_id, chạy lại an toàn):
-#   preflight_pre   kiểm tra dữ liệu / seed / phiên bản trước khi tốn GPU
-#   tune_base       P1  tune LR: 5 rank x 4 LR x 3 seed (400-402) = 60 lượt, chấm trên calibration
-#   lr_rule_base    P1  gộp, in ra rank nào cần mở rộng lưới một bước
-#   tune_ext        P1  chạy mở rộng: EXT_LOW_RANKS="32 8" EXT_HIGH_RANKS="1" bash ... tune_ext
-#   lr_rule_final   P1  gộp toàn bộ tune, chốt LR map v2 (+ bản LR tốt nhì)
-#   preflight_main  P1  kiểm tra LR map đủ 5 rank + dry_run đúng 80 lượt
-#   final           P1  chạy chính: 5 rank x 16 seed (300-315) x 6 epoch, cell B1X
-#   merge_final     P1  gộp và kiểm tra đủ 80 lượt
-#   xlmr_maps       P2  xuất LR map phẳng của XLM-R (LR chính và LR tốt nhì) từ tuning_decision.json đã đăng ký
-#   robust_fixed    P2  nhánh LR cố định 2e-4 (PhoBERT 5 rank x 8 seed; XLM-R bổ sung seed 204-207)
-#   robust_second   P2  nhánh LR tốt nhì (cả hai mô hình, 5 rank x 8 seed)
-#   alpha           P2  α = fixed:16, rank {1,8,32}, 8 seed, cả hai mô hình
-#   three_epoch     P3  (tùy chọn) PhoBERT 3 epoch để so H3
-#   analyze         chạy toàn bộ phân tích và vẽ hình
+# Stages in order (each stage can resume by run_id, so re-running is safe):
+#   preflight_pre   check data / seeds / versions before spending GPU time
+#   tune_base       P1  LR tuning: 5 ranks x 4 LRs x 3 seeds (400-402) = 60 runs, scored on calibration
+#   lr_rule_base    P1  merge, print which ranks need a one-step grid extension
+#   tune_ext        P1  run the extension: EXT_LOW_RANKS="32 8" EXT_HIGH_RANKS="1" bash ... tune_ext
+#   lr_rule_final   P1  merge all tuning, fix LR map v2 (+ the second-best LR version)
+#   preflight_main  P1  check the LR map covers all 5 ranks + dry_run shows exactly 80 runs
+#   final           P1  main run: 5 ranks x 16 seeds (300-315) x 6 epochs, cell B1X
+#   merge_final     P1  merge and check all 80 runs are present
+#   xlmr_maps       P2  export the flat XLM-R LR maps (main LR and second-best LR) from the registered tuning_decision.json
+#   robust_fixed    P2  fixed-LR 2e-4 branch (PhoBERT 5 ranks x 8 seeds; XLM-R adds seeds 204-207)
+#   robust_second   P2  second-best-LR branch (both models, 5 ranks x 8 seeds)
+#   alpha           P2  α = fixed:16, ranks {1,8,32}, 8 seeds, both models
+#   three_epoch     P3  (optional) PhoBERT 3 epochs to compare H3
+#   analyze         run all analyses and draw figures
 set -euo pipefail
 
 REPO="${REPO:-$(cd "$(dirname "$0")/.." && pwd)}"
@@ -35,13 +35,13 @@ RANKS="1 4 8 16 32"
 SEEDS_MAIN="300 301 302 303 304 305 306 307 308 309 310 311 312 313 314 315"
 SEEDS_ROB="300 301 302 303 304 305 306 307"
 
-need() { [ -n "${!1}" ] || { echo "Thiếu biến môi trường $1" >&2; exit 2; }; }
+need() { [ -n "${!1}" ] || { echo "Missing environment variable $1" >&2; exit 2; }; }
 
-# Chia seed cho GPU theo GIÁ TRỊ seed (seed % NGPU) => seed luôn rơi vào cùng một GPU/CSV ở mọi giai đoạn,
-# nên cơ chế resume của run_pilot.py không chạy trùng lượt đã có.
+# Split seeds across GPUs by seed VALUE (seed % NGPU) => a seed always lands on the same GPU/CSV in every stage,
+# so run_pilot.py's resume mechanism does not re-run existing runs.
 seeds_for() { local g=$1; shift; local o=(); for s in "$@"; do (( s % NGPU == g )) && o+=("$s"); done; echo "${o[@]:-}"; }
 
-# fan_out <outdir> <prefix> <model> <data_dir> <cell> "<seeds>" [tham số run_pilot.py ...]
+# fan_out <outdir> <prefix> <model> <data_dir> <cell> "<seeds>" [run_pilot.py arguments ...]
 fan_out() {
   local outdir=$1 prefix=$2 model=$3 data=$4 cell=$5 seeds=$6; shift 6
   local pids=()
@@ -63,7 +63,7 @@ preflight_pre)
   python code/ext_preflight.py --lr_map results/v4_phobert/phobert_lr_map.json --ranks 1 4 16 32 \
     --data_phobert "$DATA_P" ${DATA_X:+--data_xlmr "$DATA_X"} --tok_stats \
     --final_seeds 300-315 --tune_seeds 400-402 || true
-  echo "(LR map cũ của V4 thiếu rank 8 nên chỉ kiểm tra 4 rank ở bước này; bản v2 sẽ kiểm tra đủ 5 rank.)" ;;
+  echo "(The old V4 LR map is missing rank 8, so only 4 ranks are checked at this step; the v2 map will check all 5 ranks.)" ;;
 
 tune_base)
   need DATA_P
@@ -109,10 +109,10 @@ xlmr_maps)
 
 robust_fixed)
   need DATA_P; need DATA_X
-  # PhoBERT: LR cố định 2e-4, 5 rank x 8 seed (các lượt trùng run_id với nhánh chính tự được bỏ qua)
+  # PhoBERT: fixed LR 2e-4, 5 ranks x 8 seeds (runs with the same run_id as the main branch are skipped automatically)
   fan_out "$OUT_P" B1X "$MODEL_P" "$DATA_P" B1X "$SEEDS_ROB" \
     --sweep_global --ranks $RANKS --epochs_list 6 --lr_list 2e-4
-  # XLM-R: V1b đã có seed 200-203 (rank 1,4,8,32); rank 16 lấy từ R1 (LR chọn = 2e-4). Bổ sung seed 204-207.
+  # XLM-R: V1b already has seeds 200-203 (ranks 1,4,8,32); rank 16 is taken from R1 (chosen LR = 2e-4). Add seeds 204-207.
   fan_out "$OUT_X" V1b_ext FacebookAI/xlm-roberta-base "$DATA_X" V1b "204 205 206 207" \
     --sweep_global --ranks 1 4 8 32 --epochs_list 6 --lr_list 2e-4 ;;
 

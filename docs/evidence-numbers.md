@@ -1,30 +1,30 @@
-﻿# Bằng chứng số liệu — PEFT rank audit
+﻿# Numerical evidence — PEFT rank audit
 
-Nguồn số liệu chính thức cho các phản biện. Mọi con số trong bài phải
-khớp với file này. Cập nhật cuối: 2026-11-16.
+Official source of numbers for rebuttals. Every number in the paper must
+match this file. Last updated: 2026-11-16.
 
 ---
 
 ## 1. Provenance
 
-### 1.1. Git commits của các lần chạy
+### 1.1. Git commits of the runs
 
-| File kết quả | git commit(s) | Ghi chú |
+| Result file | git commit(s) | Notes |
 |---|---|---|
-| `results/tuning/tuning_full.csv` | `6ef174b`, `c83219e` | XLM-R tuning, 2 commit |
-| `results/ext/phobert/tune_all.csv` | `ea2f1d7`, `ea2f1d7+dirty` | PhoBERT gốc, dirty tree |
-| `results/ext/phobert/tune_all_v2.csv` | `ea2f1d7`, `ea2f1d7+dirty` | như trên |
-| `results/ext/phobert/tune_ctrl_1e4.csv` | `344f8c0` | Control, sạch |
-| `results/tuning/tuning_5e5.csv` | `68ca7a3` | Extension, sạch |
+| `results/tuning/tuning_full.csv` | `6ef174b`, `c83219e` | XLM-R tuning, 2 commits |
+| `results/ext/phobert/tune_all.csv` | `ea2f1d7`, `ea2f1d7+dirty` | Original PhoBERT, dirty tree |
+| `results/ext/phobert/tune_all_v2.csv` | `ea2f1d7`, `ea2f1d7+dirty` | same as above |
+| `results/ext/phobert/tune_ctrl_1e4.csv` | `344f8c0` | Control, clean |
+| `results/tuning/tuning_5e5.csv` | `68ca7a3` | Extension, clean |
 
-**Hành động:** khai báo trong Appendix C. Nếu không nhớ nội dung `+dirty`,
-dùng câu "we cannot identify the modifications".
+**Action:** declare in Appendix C. If you do not remember what `+dirty` contained,
+use the sentence "we cannot identify the modifications".
 
 ---
 
 ## 2. Calibration (16 seed × 5 rank × 2 model)
 
-### 2.1. Bảng gốc
+### 2.1. Original table
 
 | Model | Rank | LR | ECE raw | T | ECE TS | NLL raw | NLL TS |
 |---|---|---|---|---|---|---|---|
@@ -39,17 +39,17 @@ dùng câu "we cannot identify the modifications".
 | PhoBERT | 16 | 1e-4 | 0.0396 ± 0.0028 | 1.58 ± 0.04 | 0.0209 ± 0.0040 | 0.2261 | 0.1903 |
 | PhoBERT | 32 | 1e-4 | 0.0423 ± 0.0027 | 1.64 ± 0.03 | 0.0212 ± 0.0033 | 0.2361 | 0.1908 |
 
-### 2.2. Kiểm chứng chéo
+### 2.2. Cross-check
 
-NLL raw khớp tuyệt đối Table 3 (paper). Xem thêm
-`docs/calibration-and-fixes.md` mục A.1.
+Raw NLL matches Table 3 (paper) exactly. See also
+`docs/calibration-and-fixes.md` section A.1.
 
-### 2.3. Diễn giải cho mục 5.3
+### 2.3. Interpretation for section 5.3
 
-- ECE non-monotone; chênh cực đại < 2 SD seed (SD ≤ 0.003).
-- NLL và ECE **ngược chiều** với XLM-R (ECE −0.0005, NLL +0.0038 từ r1 đến r32).
-- NLL trend sau rescaling: XLM-R **+0.0080** (tăng), PhoBERT **+0.0037** (giảm).
-- TS giảm ECE 58–63% (XLM-R) và 47–54% (PhoBERT).
+- ECE is non-monotone; maximum difference < 2 seed SD (SD ≤ 0.003).
+- NLL and ECE move in **opposite directions** from XLM-R (ECE −0.0005, NLL +0.0038 from r1 to r32).
+- NLL trend after rescaling: XLM-R **+0.0080** (increase), PhoBERT **+0.0037** (decrease).
+- TS reduces ECE by 58–63% (XLM-R) and 47–54% (PhoBERT).
 
 ---
 
@@ -65,8 +65,8 @@ NLL raw khớp tuyệt đối Table 3 (paper). Xem thêm
 | 16 | 5e-4 | 0.8153 | 0.0038 | 2e-4 | 0.8122 | 0.0031 | TIE | 2e-4 |
 | 32 | 2e-4 | 0.8144 | 0.0038 | 1e-4 | 0.8134 | 0.0010 | TIE | 5e-5 |
 
-**Ghi chú:** Paper LR tuân thủ đúng quy tắc đăng ký (iv) tie → chọn nhỏ hơn,
-(v) extension một bước. Không có bug.
+**Note:** The paper's LRs follow the registered rule exactly: (iv) tie → choose the smaller,
+(v) one-step extension. No bug.
 
 ### 3.2. PhoBERT (`lr_map_best.json`)
 
@@ -78,22 +78,22 @@ NLL raw khớp tuyệt đối Table 3 (paper). Xem thêm
 | 16 | 1e-4 | 0.8347 | 2e-4 | 0.8294 | 0.0053 | - |
 | 32 | 1e-4 | 0.8322 | 2e-4 | 0.8245 | 0.0078 | - |
 
-### 3.3. Kết luận cho #3
+### 3.3. Conclusion for #3
 
-**4/5 XLM-R rank là TIE**; PhoBERT 2/5. Rank 8 XLM-R: gap 0.0032 << SD
-seed 0.0136. LR map là "reasonable choice within tie", **không phải**
+**4/5 XLM-R ranks are TIES**; PhoBERT 2/5. XLM-R rank 8: gap 0.0032 << seed
+SD 0.0136. The LR map is a "reasonable choice within tie", **not**
 "identified optima".
 
-**Counter-evidence đã có trong paper:** fixed-LR branch (Section 5.4)
-cho thấy rank 8 không outlier; F1 tăng đơn điệu r1→r32 ở 3 epoch.
-Rank-8 anomaly **chỉ tồn tại ở tuned-LR branch** và chính là biểu
-hiện của LR confound (H3), không phải property của rank.
+**Counter-evidence already in the paper:** the fixed-LR branch (Section 5.4)
+shows rank 8 is not an outlier; F1 increases monotonically r1→r32 at 3 epochs.
+The rank-8 anomaly **exists only in the tuned-LR branch** and is itself a
+manifestation of the LR confound (H3), not a property of rank.
 
 ---
 
 ## 4. Session effect (PhoBERT, LR=1e-4, seed 400–402)
 
-### 4.1. Bảng gốc
+### 4.1. Original table
 
 | Rank | Original (`tune_all_v2.csv`) | Control (`tune_ctrl_1e4.csv`) | diff | paired SD | n | Cohen's d |
 |---|---|---|---|---|---|---|
@@ -101,21 +101,21 @@ hiện của LR confound (H3), không phải property của rank.
 | 16 | 0.8347 | 0.7888 | +0.0459 | 0.0065 | 3 | 7.06 |
 | 32 | 0.8322 | 0.7967 | +0.0355 | 0.0109 | 3 | 3.26 |
 
-### 4.2. Diễn giải
+### 4.2. Interpretation
 
-- Diff lớn hơn 3–7 lần SD seed (Cohen's d 3.3–7.1).
-- Cùng seed 400–402, cùng LR=1e-4, cùng rank → **chỉ khác session**.
-- Khớp paper mục 5.1: "0.04–0.05 higher than in the control session".
-- **Không cần chạy logit diagnostic** để chứng minh session effect.
-  Tuy nhiên nên chạy `ext_session_effect_diagnostic.py` để confirm
-  `max|dLogit| = 0` cho XLM-R (tăng độ mạnh cho lập luận "pipeline
+- The difference is 3–7 times the seed SD (Cohen's d 3.3–7.1).
+- Same seeds 400–402, same LR=1e-4, same rank → **only the session differs**.
+- Matches paper section 5.1: "0.04–0.05 higher than in the control session".
+- **No need to run a logit diagnostic** to demonstrate the session effect.
+  However, run `ext_session_effect_diagnostic.py` to confirm
+  `max|dLogit| = 0` for XLM-R (strengthens the argument that the "pipeline
   deterministic").
 
 ---
 
-## 5. Số liệu cho Abstract / Conclusion
+## 5. Numbers for the Abstract / Conclusion
 
-### Abstract — cần đưa vào
+### Abstract — to include
 
 - Rank effect F1: **−0.0034** (seed-only 90% CI [−0.008, +0.002]);
   two-level **CI [−0.014, +0.007]** → equivalence **not established**
@@ -126,9 +126,9 @@ hiện của LR confound (H3), không phải property của rank.
 - LR map: **4/5 XLM-R ranks are ties** (gap < 0.005).
 - Session effect: PhoBERT calibration F1 shifts **+0.036 to +0.046**
   between sessions (Cohen's d 3.3–7.1).
-- Điều kiện: "**under α/r = 2 held constant**".
+- Condition: "**under α/r = 2 held constant**".
 
-### Conclusion — câu mở đầu
+### Conclusion — opening sentence
 
 "In the evaluated Vietnamese sentiment classification setting,
 increasing global LoRA rank under constant α/r = 2 provides no
@@ -141,7 +141,7 @@ protocol, not of rank."
 
 ---
 
-## 6. Files tham chiếu
+## 6. Reference files
 
 - `figures/fig_reliability_all_ranks.png` / `.pdf`
 - `figures/fig_ece_vs_rank.png` / `.pdf`
@@ -153,9 +153,9 @@ protocol, not of rank."
 
 ---
 
-## 7. Lệnh tái lập
+## 7. Reproduction commands
 
 py code/ext_plot_reliability_all.py
 py code/ext_lr_tuning_stability.py
 py code/ext_inspect_tuning_schema.py
-py code/ext_session_effect_diagnostic.py # tùy chọn, confirm XLM-R bit-identical
+py code/ext_session_effect_diagnostic.py # optional, confirm XLM-R bit-identical

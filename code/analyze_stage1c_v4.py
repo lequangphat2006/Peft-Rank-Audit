@@ -1,11 +1,11 @@
-"""Stage 1c v4 — fixed-effects seed, F-test cho interaction, pooled slope.
+"""Stage 1c v4 — fixed-effects seed, F-test for the interaction, pooled slope.
 
-Sửa so với v3:
-- Fixed effect seed: C(seed) trong OLS, không dùng mixed model
-- F-test thay LRT (tránh nan)
-- Assert finiteness trước khi in kết luận
-- Báo cáo TOST ở nhiều δ
-- Pooled slope cho F1 và NLL với 4 chữ số
+Changes vs v3:
+- Seed fixed effect: C(seed) in OLS, no mixed model
+- F-test instead of LRT (avoids nan)
+- Assert finiteness before printing conclusions
+- Report TOST at multiple δ
+- Pooled slope for F1 and NLL with 4 digits
 """
 import sys, io
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
@@ -56,7 +56,7 @@ def tost_1samp(x, delta, alpha=0.05):
 
 
 def interaction_tests(df, y):
-    """F-test cho interaction dùng fixed-effect seed. Không dùng mixed model."""
+    """F-test for the interaction using a fixed-effect seed. No mixed model."""
     d = df.copy()
     d['lr'] = np.log2(d['rank'])
     out = {}
@@ -141,7 +141,7 @@ def main():
             out[f'ftest_{metric}'] = r
         except AssertionError as e:
             print(f'  ERROR: {e}')
-            print(f'  → NOT reporting verdict, xem lại data/design')
+            print(f'  → NOT reporting verdict, review the data/design')
         except Exception as e:
             print(f'  Failed: {e}')
 
@@ -207,7 +207,7 @@ def main():
     # 4. Summary
     # ============================================================
     print('\n' + '=' * 80)
-    print('SUMMARY (chặt nhất có thể nói)')
+    print('SUMMARY (strictest possible statement)')
     print('=' * 80)
     f1_ps = out.get('ftest_macro_f1', {}).get('pooled_slope', {})
     if f1_ps:

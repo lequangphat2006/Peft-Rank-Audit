@@ -1,4 +1,4 @@
-﻿"""Gap analysis + session effect + git provenance, dung schema thuc te."""
+﻿"""Gap analysis + session effect + git provenance, using the actual schema."""
 import os, csv, json
 import numpy as np
 from collections import defaultdict

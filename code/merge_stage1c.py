@@ -61,7 +61,7 @@ def main():
     print('=' * 70)
     print(counts.to_string())
 
-    # Expected: 6 modules × 4 ranks = 24 cells, mỗi cell 5 seeds
+    # Expected: 6 modules × 4 ranks = 24 cells, 5 seeds per cell
     expected_cells = len(EXPECTED_MODULES) * len(EXPECTED_RANKS)
     actual_cells = len(counts)
 
@@ -79,7 +79,7 @@ def main():
         print(unbalanced.to_string())
     else:
         print()
-        print('Balanced design: OK (mỗi cell = 5 seeds)')
+        print('Balanced design: OK (each cell = 5 seeds)')
 
     # === Check all modules/ranks present ===
     modules_in = sorted(df.module.unique())

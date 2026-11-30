@@ -1,4 +1,4 @@
-"""analyze_p2.py - Vẽ Heatmap và tính Kendall Tau cho AdaLoRA."""
+"""analyze_p2.py - Draw the heatmap and compute Kendall Tau for AdaLoRA."""
 import pandas as pd
 import numpy as np
 import json
@@ -10,9 +10,9 @@ from scipy.stats import kendalltau
 os.makedirs("results/analysis/plots", exist_ok=True)
 
 # ==========================================
-# 1. VẼ HEATMAP RANK x LR (Từ dữ liệu Tuning)
+# 1. DRAW THE RANK x LR HEATMAP (from tuning data)
 # ==========================================
-print("=== 1. Vẽ Heatmap Rank x LR ===")
+print("=== 1. Drawing the Rank x LR heatmap ===")
 df_tune = pd.read_csv("results/tuning/tuning_full.csv")
 pivot = df_tune.pivot_table(index="rank", columns="lr", values="macro_f1", aggfunc="mean")
 
@@ -23,21 +23,21 @@ plt.xlabel("Learning Rate")
 plt.ylabel("LoRA Rank")
 plt.tight_layout()
 plt.savefig("results/analysis/plots/heatmap_rank_lr.png", dpi=300)
-print("Đã lưu: results/analysis/plots/heatmap_rank_lr.png")
+print("Saved: results/analysis/plots/heatmap_rank_lr.png")
 
 # ==========================================
-# 2. TÍNH KENDALL TAU CHO ADALORA RANK
+# 2. COMPUTE KENDALL TAU FOR ADALORA RANK
 # ==========================================
-print("\n=== 2. Kiểm tra độ ổn định rank của AdaLoRA (Kendall Tau) ===")
+print("\n=== 2. Checking AdaLoRA rank stability (Kendall Tau) ===")
 rank_dir = "results/adalora/adalora_rank"
 if os.path.exists(rank_dir):
     files = [f for f in os.listdir(rank_dir) if f.endswith(".json")]
-    # Đọc 3 file seed 200, 201, 202
+    # Read the 3 files for seeds 200, 201, 202
     ranks_by_seed = {}
     for f in files:
         with open(os.path.join(rank_dir, f), "r") as file:
             data = json.load(file)
-            seed = data["run_id"].split("__")[1] # Lấy 's200'
+            seed = data["run_id"].split("__")[1] # Get 's200'
             if seed in ["s200", "s201", "s202"]:
                 ranks_by_seed[seed] = data["ranks"]
     
@@ -53,10 +53,10 @@ if os.path.exists(rank_dir):
         print(f"Kendall Tau (Seed 200 vs 201): {tau_200_201:.4f}")
         print(f"Kendall Tau (Seed 200 vs 202): {tau_200_202:.4f}")
         if tau_200_201 < 0.2:
-            print("=> Kết luận: Phân bổ rank của AdaLoRA KHÔNG ổn định giữa các seed (dao động mạnh).")
+            print("=> Conclusion: AdaLoRA's rank allocation is NOT stable across seeds (strong fluctuation).")
         else:
-            print("=> Kết luận: Phân bổ rank của AdaLoRA có xu hướng ổn định.")
+            print("=> Conclusion: AdaLoRA's rank allocation tends to be stable.")
     else:
-        print("Không đủ 3 file rank của seed 200-202.")
+        print("Not enough rank files for seeds 200-202.")
 else:
-    print("Không tìm thấy thư mục adalora_rank.")
+    print("adalora_rank directory not found.")

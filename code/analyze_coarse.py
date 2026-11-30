@@ -65,7 +65,7 @@ def main():
         anova[str(rank)] = {'F': float(f), 'p': float(p)}
     out['anova_group_effect'] = anova
 
-    # === Per-seed group mean (để xem stability) ===
+    # === Per-seed group mean (to inspect stability) ===
     print('\n' + '=' * 60)
     print('Per-seed group mean ΔF1')
     print('=' * 60)
